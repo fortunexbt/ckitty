@@ -56,7 +56,7 @@ fuzz-libfuzzer:
 	./build/fuzz_lib -max_len=2048 -max_total_time=60 build/corpus
 
 # The numbers on the page and in the README: can the signals be told apart
-# out of the corner of an eye? readable fails if the cat stops being legible.
+# out of the corner of an eye? readable fails if the cat gets harder to read.
 measure: build/measure
 	./build/measure --json > docs/readability.json
 	./build/measure
