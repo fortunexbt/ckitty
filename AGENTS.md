@@ -71,7 +71,8 @@ door into the same core. Read `src/ck.h` first, it is the whole interface.
   and copy `docs/readability.json` into the table on the page; the web test compares them.
 - The page is `web/public`, plain files with no build step. `make web` rewrites `ckitty.wasm`, `node web/art.mjs` the
   pictures. Both outputs are committed, because the site deploys without a toolchain.
-- `node web/drive.mjs` opens the page in a real browser and drives it.
+- `node web/drive.mjs URL` opens the page in a real browser and drives it. CI runs it in chromium and webkit and keeps the
+  screenshots.
 
 ## Safety
 

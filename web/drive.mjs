@@ -1,12 +1,20 @@
-// Drives the page in a real browser and reports what broke.
-//   node web/drive.mjs URL BROWSER_HELPER.mjs [chromium|webkit] [desktop|phone] [folder for screenshots]
-// The helper exports open(url, {engine, size, reduced}) and returns a Playwright page.
+// Drives the page in a real browser and reports what broke. Needs Playwright.
+//   node web/drive.mjs URL [chromium|webkit] [desktop|phone] [folder for screenshots]
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
-const [, , url, helper, engine = 'chromium', size = 'desktop', dir = ''] = process.argv
-const { open } = await import(helper)
+import * as playwright from 'playwright'
+const [, , url, engine = 'chromium', size = 'desktop', dir = ''] = process.argv
 if (dir) mkdirSync(dir, { recursive: true })
-const { page, errors, close } = await open(url, { engine, size })
+const browser = await playwright[engine].launch()
+const context = await browser.newContext(size === 'phone'
+  ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
+  : { viewport: { width: 1440, height: 900 } })
+const page = await context.newPage()
+/** @type {string[]} */
+const errors = []
+page.on('pageerror', e => errors.push(e.message))
+page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+await page.goto(url)
 const phone = size === 'phone'
 const shot = async name => { if (dir) await page.screenshot({ path: `${dir}/${engine}-${size}-${name}.png` }) }
 const said = id => page.locator(`#${id}`).textContent()
@@ -14,6 +22,7 @@ const report = {}
 
 try {
   await page.waitForSelector('html.ready')
+  await page.waitForTimeout(1500)
   await shot('1-first')
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'sideways scroll')
 
@@ -91,6 +100,14 @@ try {
   await page.goto(`${url}?seed=123#install`)
   await page.waitForSelector('html.ready')
   assert.equal(await page.evaluate(() => window.ckitty.cat), '123')
+
+  // With reduced motion asked for, the page still works.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(url)
+  await page.waitForSelector('html.ready')
+  await page.click('[data-signal="2"]')
+  await page.waitForTimeout(1500)
+  await shot('5-reduced-motion')
   assert.deepEqual(errors, [])
   console.log(engine, size, 'ok', JSON.stringify(report))
 } catch (e) {
@@ -98,4 +115,12 @@ try {
   console.log(engine, size, 'BROKEN', e.message, JSON.stringify(errors))
   process.exitCode = 1
 }
-await close()
+
+// The link preview is a page too. Copy it over web/public/og.png if the words or the cat change.
+if (dir && engine === 'chromium' && size === 'desktop') {
+  await page.setViewportSize({ width: 1200, height: 630 })
+  await page.goto(new URL('og.html', import.meta.url).href)
+  await page.evaluate(() => document.fonts.ready)
+  await page.screenshot({ path: `${dir}/og.png` })
+}
+await browser.close()

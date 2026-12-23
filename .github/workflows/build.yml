@@ -47,3 +47,27 @@ jobs:
       - run: make
       - run: node tests/test_web.mjs
       - run: npx --yes -p typescript@5.9.3 tsc -p web
+
+  browsers:
+    name: Page in ${{ matrix.engine }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v6
+      - run: npm install --no-save playwright@1.66.1
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          python3 -m http.server 48713 --bind 127.0.0.1 --directory web/public 2>/dev/null &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -sf -o /dev/null http://127.0.0.1:48713/
+          node web/drive.mjs http://127.0.0.1:48713/ ${{ matrix.engine }} desktop shots; a=$?
+          node web/drive.mjs http://127.0.0.1:48713/ ${{ matrix.engine }} phone shots; b=$?
+          exit $((a + b))
+        shell: bash {0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: page-${{ matrix.engine }}
+          path: shots
