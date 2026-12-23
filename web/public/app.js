@@ -258,18 +258,18 @@ function drawEdge(/** @type {number} */ now) {
   smallPen.drawImage(full, 0, 0, W, H, 0, 0, W / step, H / step)
   const S = edge.width / W
   edgePen.imageSmoothingEnabled = false
-  edgePen.drawImage(small, 0, 0, w, h, 0, 0, w * step * S, h * step * S)
+  edgePen.drawImage(small, 0, 0, W / step, H / step, 0, 0, W * S, H * S)
   // What pooling keeps: one cross per patch.
-  edgePen.lineWidth = S * 0.7
   for (let i = 0; i < pools.length; i++) {
     const v = pools[i]
-    for (let k = 0; k < 8; k++) { const n = floats[at + i * 8 + k]; v[k] = k < 3 ? n : v[k] + (n - v[k]) * 0.18 }
-    const x = v[0] * S, y = v[1] * S, wide = 1.4 + v[6] * 92, tall = 1.4 + v[7] * 92
-    edgePen.strokeStyle = '#a13d2b'
-    edgePen.beginPath(); edgePen.arc(x, y, v[2] * S * 0.8, 0, 7); edgePen.stroke()
-    edgePen.fillStyle = ink
-    edgePen.fillRect(x - wide * S, y - S, wide * S * 2, S * 2)
-    edgePen.fillRect(x - S, y - tall * S, S * 2, tall * S * 2)
+    for (let k = 0; k < 8; k++) { const n = floats[at + i * 8 + k]; v[k] = k < 3 ? n : v[k] + (n - v[k]) * 0.12 }
+    const x = Math.round(v[0]) * S, y = Math.round(v[1]) * S
+    const wide = Math.round(Math.min(15, 1 + v[6] * 320)), tall = Math.round(Math.min(13, 1 + v[7] * 320))
+    for (const [color, fat] of /** @type {[string, number][]} */ ([[ink, 1], ['#fff0c9', 0]])) {
+      edgePen.fillStyle = color
+      edgePen.fillRect(x - (wide + fat) * S, y - (1 + fat) * S, (wide + fat) * S * 2, (1 + fat) * S * 2)
+      edgePen.fillRect(x - (1 + fat) * S, y - (tall + fat) * S, (1 + fat) * S * 2, (tall + fat) * S * 2)
+    }
   }
 }
 /** @type {HTMLCanvasElement | undefined} */
@@ -507,7 +507,7 @@ for (const b of document.querySelectorAll('[data-copy]:not([data-locus])')) {
 
 /* ---------- kittens ---------- */
 
-const family = { queen: '1', tom: '19', number: 1 }
+const family = { queen: '1', tom: '19', number: 3 }
 {
   const dam = query.get('dam'), sire = query.get('sire'), n = Number(query.get('litter'))
   if (dam && sire && ok(dam) && ok(sire)) { family.queen = dam.trim().toLowerCase(); family.tom = sire.trim().toLowerCase() }
@@ -546,7 +546,7 @@ function drawFamily() {
     const li = document.createElement('li'), b = document.createElement('button'), canvas = document.createElement('canvas'), s = document.createElement('span')
     b.type = 'button'
     b.className = 'kitten'
-    canvas.width = 50; canvas.height = 42
+    canvas.width = 50; canvas.height = 48
     drawCat(canvas, code, [POSE.sit, POSE.stand, POSE.loaf][i % 3], 0.25, 1.3, i % 2 ? 2.4 : 0.7)
     s.textContent = `${a.coat}, ${a.sex === 'queen' ? 'girl' : 'boy'}`
     b.append(canvas, a.name, s)
@@ -618,7 +618,7 @@ took 31 12 6 3 2 0 1 0 0 1 2 5 1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0`
 /* ---------- the cat on the wall ---------- */
 
 const looseCanvas = $('loose'), loosePen = pen(looseCanvas), mothCanvas = $('moth'), mothPen = pen(mothCanvas), petButton = $('pet')
-const SCALE = 0.8
+const scale = () => innerWidth < 861 ? 0.56 : 0.72
 /** True when the cat has left the first window and is out on the wall. */
 let out = false
 let lead = { x: 0, y: 0, on: false }
@@ -672,7 +672,7 @@ function enter() {
   if (calm.matches) { c.loose_place(0, (h.left + 90) / px); c.loose_settle(); return }
   const above = c.page_ledge(-60, innerWidth / px, (h.top + scrollY) / px - 62, 0)
   c.loose_place(above, Math.min(innerWidth - 60, h.left + Math.min(h.width, 700) * 0.7) / px)
-  c.loose_go(0, (h.left + Math.min(h.width, 700) * 0.4) / px, 60)
+  c.loose_go(0, (h.left + Math.min(h.width, 700) * [0.4, 0.75, 0.55, 0.3, 0.66, 0.2][sections.indexOf(current) % 6]) / px, 60)
   entering = performance.now() + 1600
 }
 
@@ -706,7 +706,7 @@ function stepLoose(/** @type {number} */ dt, /** @type {number} */ now) {
   const x = floats[w], y = floats[w + 1]
   if (floats[w + 6] === 1) { drop(loseable[floats[w + 7]]); ledges() }
   c.light(-0.45, -0.62, 0.55)
-  c.loose_draw(SCALE)
+  c.loose_draw(scale())
   loosePen.clearRect(0, 0, PIC_W, PIC_H)
   putPic(loosePen)
   const left = Math.round(x) * px - PIC_W / 2 * px, top = Math.round(y) * px - (PIC_H - 12) * px
@@ -715,12 +715,12 @@ function stepLoose(/** @type {number} */ dt, /** @type {number} */ now) {
   petButton.style.transform = `translate(${left + (b[0] + b[2]) / 2 * px - 60}px, ${top + b[3] * px - 110}px)`
   mothCanvas.hidden = floats[w + 11] > 0
   mothCanvas.style.transform = `translate(${Math.round(floats[w + 8] - 3) * px}px, ${Math.round(floats[w + 9] - 2) * px}px)`
-  const up = floats[w + 10] > 0 ? 0 : 2
   mothPen.clearRect(0, 0, 7, 5)
   mothPen.fillStyle = '#fff0c9'
-  mothPen.fillRect(1, 1 + up, 2, 1); mothPen.fillRect(4, 1 + up, 2, 1)
-  mothPen.fillStyle = '#c99a62'
-  mothPen.fillRect(3, 1, 1, 3)
+  if (floats[w + 10] > 0) { mothPen.fillRect(1, 0, 2, 3); mothPen.fillRect(4, 0, 2, 3); mothPen.fillRect(0, 0, 1, 1); mothPen.fillRect(6, 0, 1, 1) }
+  else { mothPen.fillRect(0, 2, 3, 2); mothPen.fillRect(4, 2, 3, 2) }
+  mothPen.fillStyle = '#b07a48'
+  mothPen.fillRect(3, 1, 1, 4)
 }
 
 petButton.addEventListener('click', () => c.loose_pet())

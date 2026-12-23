@@ -92,4 +92,27 @@ save('apple-touch-icon.png', icon.png(4)); save('favicon.png', icon.png(1))
 // The link preview is 1200 by 630 at five screen pixels each.
 const og = new Art(240, 126), at = { x: 148, y: 26, w: 80, h: 64 }
 wall(og, [at]); frame(og, at.x, at.y, at.w, at.h); pane(og, at.x, at.y, 80, 64); room(og, at.x, at.y, CAT, 4, 150)
-save('og-art.png', og.png(5))
+save('../og-art.png', og.png(5))   // web/og.html puts the words on it
+
+// Frames of the five movements for the README, when a folder is given:
+//   node web/art.mjs 19 /tmp/frames && ffmpeg -framerate 15 -i /tmp/frames/%03d.png ... docs/signals.gif
+if (process.argv[3]) {
+  const cats = ['47', '19', '1', '14', '35'], frames = 75
+  const strips = cats.map((cat, signal) => {
+    say(cat); c.room_open(0, 40, 16); c.room_signal(0, signal)
+    if (signal === 0) c.room_act(0, 3)
+    for (let i = 0; i < 200; i++) c.room_step(0, 1 / 30, 21)
+    return Array.from({ length: frames }, () => {
+      const art = new Art(80, 64, '#16141c')
+      for (let i = 0; i < 2; i++) c.room_step(0, 1 / 30, 21)
+      const at = c.room_draw(0, 21, 1)
+      for (let y = 0; y < 64; y++) for (let x = 0; x < 80; x++) { const p = at + (y * 320 + x) * 4; art.dot(x, y, mem.subarray(p, p + 4)) }
+      return art
+    })
+  })
+  for (let f = 0; f < frames; f++) {
+    const sheet = new Art(5 * 84 + 4, 72, '#2b2750')
+    strips.forEach((s, i) => { for (let y = 0; y < 64; y++) for (let x = 0; x < 80; x++) sheet.dot(4 + i * 84 + x, 4 + y, s[f].px.subarray((y * 80 + x) * 4, (y * 80 + x) * 4 + 4)) })
+    writeFileSync(`${process.argv[3]}/${String(f).padStart(3, '0')}.png`, sheet.png(3))
+  }
+}

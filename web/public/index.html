@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ckitty, a cat that lives in your terminal</title>
-<meta name="description" content="A cat that lives in your terminal and knows how your day is going. It moves in five ways, so you can tell whether your builds and agents are working, stuck, failing or waiting without looking at it.">
+<meta name="description" content="A cat that lives in your terminal and knows how your day is going. It has five movements, for builds and agents that are quiet, working, stuck, failing or waiting for you.">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#1b2149">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ckitty, a cat that lives in your terminal">
-<meta property="og:description" content="Read your terminal without looking at it. Five movements, tested on a simulated eye.">
+<meta property="og:description" content="A cat that reports on your shells with five movements, made for the corner of your eye.">
 <meta property="og:image" content="https://ckitty.vercel.app/og.png">
 <meta property="og:url" content="https://ckitty.vercel.app/">
 <meta name="twitter:card" content="summary_large_image">
@@ -26,7 +26,7 @@
 <section class="hero lit" id="top">
   <div class="say">
     <h1>Read your terminal without looking at it.</h1>
-    <p class="lede">ckitty is a cat that lives in your terminal and knows how your day is going. Leave it open at the edge of your screen and it watches your shells and coding agents. When one of them gets stuck or wants you, the cat starts moving in a way you can pick up from the corner of your eye.</p>
+    <p class="lede">ckitty is a cat that lives in your terminal and knows how your day is going. Leave it open at the edge of your screen and it watches your shells and coding agents. When one of them gets stuck or wants you, the cat moves in a way meant for the corner of your eye.</p>
     <ul class="signals" aria-label="What the cat can tell you">
       <li><button type="button" data-signal="0" aria-pressed="false">quiet</button></li>
       <li><button type="button" data-signal="1" aria-pressed="false">working</button></li>
@@ -80,15 +80,22 @@
     <div>
       <h3>How well that works, in a simulation</h3>
       <p>I wrote a model of that eye in C and showed it two-second glimpses of 200 cats that weren't in its training set, with random coats, at random times of day. For each one it had to name the signal, and guessing would get 20%.</p>
-      <p id="verdict"></p>
-      <p>I haven't tested this on people. The percentages move with how much noise I assume in the eye, so only the comparison between rows means much. Your own ten glimpses at the top of the page are better evidence for you.</p>
+      <p>The cat gets about three in four. A coloured status dot beats it, and so does filling the whole pane with a colour, so if status is all you want, do that. A status word off to the side does hardly better than guessing. The cat's weak spot is stuck, which the eye names correctly only half the time.</p>
+      <p>I haven't tested this on people, and I chose the movements while looking at scores on these same 200 clips, which flatters the cat. The percentages also move with how much noise I assume in the eye, so only the comparison between rows means much. Your own ten glimpses at the top of the page are better evidence for you.</p>
     </div>
     <div class="pane box">
-      <!-- numbers: docs/readability.json, written by make measure -->
+      <!-- numbers: docs/readability.json, from make measure -->
       <table id="numbers">
         <caption>Signals named correctly by the simulated eye, by degrees off to the side</caption>
         <thead><tr><th scope="col"></th><th scope="col">10°</th><th scope="col">20°</th><th scope="col">30°</th><th scope="col">45°</th><th scope="col">60°</th></tr></thead>
-        <tbody></tbody>
+        <tbody>
+          <tr data-row="cat" class="cat"><th scope="row">The cat</th><td>85%</td><td>74%</td><td>75%</td><td>75%</td><td>75%</td></tr>
+          <tr data-row="word"><th scope="row">A status word</th><td>25%</td><td>24%</td><td>27%</td><td>22%</td><td>25%</td></tr>
+          <tr data-row="dot"><th scope="row">A coloured dot</th><td>92%</td><td>91%</td><td>92%</td><td>90%</td><td>89%</td></tr>
+          <tr data-row="dot_no_red_green"><th scope="row">The dot, colour-blind eye</th><td>81%</td><td>80%</td><td>80%</td><td>77%</td><td>75%</td></tr>
+          <tr data-row="pane"><th scope="row">A pane filled with a colour</th><td>100%</td><td>99%</td><td>99%</td><td>99%</td><td>99%</td></tr>
+          <tr data-row="pane_no_red_green"><th scope="row">The pane, colour-blind eye</th><td>99%</td><td>90%</td><td>90%</td><td>90%</td><td>90%</td></tr>
+        </tbody>
       </table>
     </div>
   </div>
@@ -99,7 +106,7 @@
   <div class="two">
     <div class="pane box">
       <label class="slide">Your builds usually take
-        <input type="range" id="usual" min="0" max="100" value="45">
+        <input type="range" id="usual" min="0" max="100" value="46">
         <output id="usual-out">2 minutes 30 seconds</output>
       </label>
       <canvas class="hist" id="hist" width="136" height="44" role="img" aria-label="How long 400 made-up commands took, and the moment the cat calls a running one stuck."></canvas>
