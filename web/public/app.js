@@ -12,7 +12,7 @@ const pen = (/** @type {HTMLCanvasElement} */ canvas) => /** @type {CanvasRender
 /* ---------- whose page this is ---------- */
 
 const query = new URLSearchParams(location.search)
-let cat = '47'
+let cat = '19'
 for (const wish of [query.get('cat'), query.get('seed')]) if (wish && ok(wish)) { cat = wish.trim().toLowerCase(); break }
 
 /* ---------- the wall ---------- */
@@ -72,11 +72,11 @@ function lightLetters(/** @type {HTMLElement} */ s) {
 
 const home = $('home').querySelector('canvas'), homePen = pen(home)
 const meaning = [
-  'Nothing needs you. The cat sleeps, washes, or stares at the wall.',
+  'Nothing needs you. The cat sleeps, or washes, or stares at the wall.',
   'A command is running. The cat runs from side to side.',
-  'A command has gone on far longer than yours usually do. The cat chases its tail, close up.',
+  'A command has gone on far longer than yours usually do. The cat chases its tail, right behind the glass.',
   'Two or more commands in a row have failed. The cat jumps on the spot.',
-  'Something finished, or an agent has a question, and you have not come back. The cat comes to the glass and pats it.',
+  "A long command has finished and you haven't come back, or an agent is asking you something. The cat comes up to the glass and pats it.",
 ]
 let signal = 4, dark = false, chosen = false, changedAt = 0
 
@@ -144,7 +144,7 @@ function startTest() {
   hero.classList.add('testing')
   Object.assign(test, { order: [0, 1, 2, 3, 4, 0, 1, 2, 3, 4].map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]), at: 0, right: 0, wrong: [], showing: false })
   $('test-title').textContent = 'Keep your eyes on the star.'
-  $('ask').textContent = 'The window will light up for two seconds. Do not look at it. Then say what the cat was doing.'
+  $('ask').textContent = "The window will light up for two seconds. Don't look at it, then say what the cat was doing."
   $('answers').hidden = true
   $('go').hidden = false
   $('go').textContent = 'Light the window'
@@ -405,7 +405,8 @@ function buildGenes() {
   const flip = /** @type {HTMLButtonElement} */ (sex.firstElementChild)
   flip.textContent = tom ? 'XY' : 'XX'
   flip.setAttribute('aria-label', tom ? 'tom, press for a queen' : 'queen, press for a tom')
-  /** @type {HTMLElement} */ (sex.lastElementChild).textContent = tom ? 'a tom' : 'a queen'
+  const sexNote = /** @type {HTMLElement} */ (sex.lastElementChild)
+  sexNote.textContent = tom ? 'a tom' : 'a queen'
   const rows = LOCI.map(([name, note], l) => {
     const li = document.createElement('li')
     for (let copy = 0; copy < 2; copy++) {
@@ -506,7 +507,7 @@ for (const b of document.querySelectorAll('[data-copy]:not([data-locus])')) {
 
 /* ---------- kittens ---------- */
 
-const family = { queen: '18', tom: '13', number: 1 }
+const family = { queen: '1', tom: '19', number: 1 }
 {
   const dam = query.get('dam'), sire = query.get('sire'), n = Number(query.get('litter'))
   if (dam && sire && ok(dam) && ok(sire)) { family.queen = dam.trim().toLowerCase(); family.tom = sire.trim().toLowerCase() }

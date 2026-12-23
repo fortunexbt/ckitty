@@ -26,7 +26,7 @@
 <section class="hero lit" id="top">
   <div class="say">
     <h1>Read your terminal without looking at it.</h1>
-    <p class="lede">ckitty is a cat that lives in your terminal and knows how your day is going. Leave it open at the edge of your screen. It watches your shells and your coding agents, and has a different way of moving for each thing you need to know.</p>
+    <p class="lede">ckitty is a cat that lives in your terminal and knows how your day is going. Leave it open at the edge of your screen and it watches your shells and coding agents. When one of them gets stuck or wants you, the cat starts moving in a way you can pick up from the corner of your eye.</p>
     <ul class="signals" aria-label="What the cat can tell you">
       <li><button type="button" data-signal="0" aria-pressed="false">quiet</button></li>
       <li><button type="button" data-signal="1" aria-pressed="false">working</button></li>
@@ -34,7 +34,7 @@
       <li><button type="button" data-signal="3" aria-pressed="false">failing</button></li>
       <li><button type="button" data-signal="4" aria-pressed="true">waiting</button></li>
     </ul>
-    <p class="meaning" id="meaning" aria-live="polite">Something finished, or an agent has a question, and you have not come back. The cat comes to the glass and pats it.</p>
+    <p class="meaning" id="meaning" aria-live="polite">A long command has finished and you haven't come back, or an agent is asking you something. The cat comes up to the glass and pats it.</p>
     <div class="do">
       <button class="key" type="button" id="try">Try it without looking</button>
       <a href="#install">Install it</a>
@@ -42,7 +42,7 @@
     <div class="test" id="test">
       <svg class="star" id="star" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h1v3h1v1h3v1H6v1H5v3H4V6H3V5H0V4h3V3h1z"/></svg>
       <h2 id="test-title">Keep your eyes on the star.</h2>
-      <p class="ask" id="ask" aria-live="polite">The window will light up for two seconds. Do not look at it. Then say what the cat was doing.</p>
+      <p class="ask" id="ask" aria-live="polite">The window will light up for two seconds. Don't look at it, then say what the cat was doing.</p>
       <div class="answers" id="answers" hidden>
         <button class="key" type="button" data-answer="0">quiet</button>
         <button class="key" type="button" data-answer="1">working</button>
@@ -68,8 +68,8 @@
       <canvas width="80" height="64" role="img" aria-label="The same window, coarsened to what peripheral vision keeps, with a cross on each region showing how much moves sideways and how much moves up and down."></canvas>
     </div>
     <div>
-      <p class="lede">Away from where you look, fine detail goes first. Then everything inside a patch about half as wide as its distance from your gaze runs together, and only averages survive: how bright, how busy, which way things move.</p>
-      <p>The crosses are those averages, live from the cat. A wide cross means sideways motion, a tall one means up and down. That is why the cat runs, jumps and comes close, and why none of the five depends on its face or its colour.</p>
+      <p class="lede">Away from where you're looking, fine detail goes first. After that, whatever sits inside a patch about half as wide as its distance from your gaze runs together, and you're left with averages. You can still tell how bright the patch is and which way things in it are moving.</p>
+      <p>The crosses show the motion part, live from this cat. A wide cross means sideways and a tall one means up and down. So I gave the cat big movements in different directions, and left its face and colour out of it.</p>
       <label class="slide">Degrees away from where you look
         <input type="range" id="degrees" min="5" max="60" value="30" step="1">
         <output id="degrees-out">30 degrees</output>
@@ -79,9 +79,9 @@
   <div class="two">
     <div>
       <h3>How well that works, in a simulation</h3>
-      <p>I built that eye in C and showed it two-second glimpses of cats it had never seen, in all coats and at all hours. It had to name the signal. Chance is 20%.</p>
+      <p>I wrote a model of that eye in C and showed it two-second glimpses of 200 cats that weren't in its training set, with random coats, at random times of day. For each one it had to name the signal, and guessing would get 20%.</p>
       <p id="verdict"></p>
-      <p>It is a model, not people. The percentages depend on how much noise I assume, so compare the rows with each other. Your own ten glimpses at the top of the page are better evidence for you.</p>
+      <p>I haven't tested this on people. The percentages move with how much noise I assume in the eye, so only the comparison between rows means much. Your own ten glimpses at the top of the page are better evidence for you.</p>
     </div>
     <div class="pane box">
       <!-- numbers: docs/readability.json, written by make measure -->
@@ -106,15 +106,15 @@
       <p class="under" id="stuck-out" aria-live="polite"></p>
     </div>
     <div>
-      <p class="lede">A five-minute alarm is useless if your builds take fifteen. So the cat counts how long your commands take, and starts chasing its tail when a running one has outlasted nearly everything that got that far.</p>
-      <p>These 400 commands are made up: mostly quick ones, and one in seven a build of the length you choose.</p>
+      <p class="lede">A five-minute alarm is useless if your builds take fifteen. The cat keeps count of how long your commands take, and starts chasing its tail when one has outlasted about 95% of those that got a third as far.</p>
+      <p>The 400 commands in the chart are made up. About one in seven is a build of the length you choose and the rest are quick.</p>
     </div>
   </div>
   <div class="two">
     <div>
       <h3>Three facts per command</h3>
-      <p>That it started, its exit status, and how many seconds it took. The hook never reads the command, the directory or the output. Nothing leaves your machine: there is no network code in the program.</p>
-      <p>This is a whole state file. The last lines are the shells it knows, by process number, and the counts of how long commands took.</p>
+      <p>The cat hears that a command started, how it exited and how many seconds it took. The hook doesn't read the command itself or its output, and the program has no network code, so none of this can leave your machine.</p>
+      <p>This is a complete state file. At the bottom are the shells it knows about, by process number, followed by the counts of how long commands took.</p>
     </div>
     <div class="pane box file"><pre id="file"></pre></div>
   </div>
@@ -124,7 +124,7 @@
   <h2>When nothing is wrong, it is just a cat</h2>
   <div class="two">
     <div>
-      <p class="lede">It gets tired, hungry, bored and lonely, and does whatever it wants most. Most of that is sleep. In the tests, simulated cats sleep 16 hours a day in about 15 naps and are busiest around dawn and dusk, which is roughly what real ones do.</p>
+      <p class="lede">It gets tired and hungry, and bored if nothing happens, and it does whatever it wants most at the time. That's usually sleep. In the tests, simulated cats sleep 16 hours a day in about 15 naps and are busiest near dawn and dusk, which is <a href="https://www.sleepfoundation.org/animals/how-much-do-cats-sleep">roughly what real ones do</a>.</p>
       <div class="toggles" role="group" aria-label="What happens in your day">
         <button class="key" type="button" data-event="fail" aria-pressed="true">Five failures at 11</button>
         <button class="key" type="button" data-event="build" aria-pressed="true">A long build at 15</button>
@@ -149,7 +149,7 @@
       <div class="tag"><h3 id="cat-name"></h3><p id="cat-coat"></p><p><code id="cat-code"></code></p></div>
     </div>
     <div>
-      <p class="lede">The coat is worked out from eleven genes, the way a real one is. Orange sits on the X chromosome, so a tortoiseshell needs two different copies and is almost always female. Press an allele to change it.</p>
+      <p class="lede">Eleven real coat genes decide what it looks like. Orange sits on the X chromosome, so a tortoiseshell needs two different copies, which is why nearly all of them are female. Press an allele to change it.</p>
       <ul class="genes" id="genes" style="margin-top:22px"></ul>
       <form class="find" id="find">
         <label>Seed or cat code<input id="seed" name="cat" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="13"></label>
@@ -174,7 +174,7 @@
       <ul class="kittens" id="litter"></ul>
     </div>
     <div>
-      <p class="lede">Give it a queen and a tom, by seed or by code. Each kitten gets one copy of every gene from each parent. Send somebody the link and they get the same litter. Press a kitten and it takes over this page.</p>
+      <p class="lede">Pick a queen and a tom by seed or code, and each kitten gets half its genes from either one. The link opens the same litter for whoever you send it to. Press a kitten and it takes over this page.</p>
       <div class="toggles"><button class="key" type="button" id="next-litter">Next litter</button><button class="key" type="button" id="share-litter">Copy this litter's link</button></div>
       <p class="said" id="litter-said" aria-live="polite" style="margin-top:14px"></p>
       <h3 style="margin-top:20px">Out of 1,000 simulated kittens</h3>
@@ -191,22 +191,22 @@
       <div class="code"><pre>curl -fsSL https://raw.githubusercontent.com/fortunexbt/ckitty/main/install.sh | sh -s -- --prefix "$HOME/.local"</pre><button class="key" type="button" data-copy>Copy</button></div>
       <h3>Then add one line to your .zshrc</h3>
       <div class="code"><pre>eval "$(ckitty --hook zsh)"</pre><button class="key" type="button" data-copy>Copy</button></div>
-      <p class="under">There are hooks for bash, fish and git too. <code>ckitty --hook claude</code> prints settings that report a Claude Code session, and <code>ckitty --note</code> takes the same facts from anything else.</p>
-      <p>Open a small pane at the edge of your screen and run <code>ckitty</code>. To get this page's cat, run <code id="adopt">ckitty --adopt 47</code></p>
+      <p class="under">There are hooks for bash and fish, and one for git commits. <code>ckitty --hook claude</code> prints settings that report a Claude Code session, and any other tool can call <code>ckitty --note</code>.</p>
+      <p>Open a small pane at the edge of your screen and run <code>ckitty</code>. To get this page's cat, run <code id="adopt">ckitty --adopt 19</code></p>
     </div>
     <div>
-      <p class="lede">It is about 4,000 lines of C with no libraries. It needs a C compiler to build, and a terminal with 256 colours or more to look like this.</p>
+      <p class="lede">It's about 4,500 lines of C with no libraries, so a C compiler is enough to build it. To look like this it needs a terminal with 256 colours or more.</p>
       <h3 style="margin-top:26px">What it gets wrong</h3>
-      <p>An editor or a pager is a long command too, because it never looks at what you ran. While one is open, that shell counts as working, and later as stuck.</p>
-      <p>Waiting is a guess for shells: something took over 30 seconds, finished, and nothing was typed after it. Agents say so themselves.</p>
-      <p>It keeps to eight shells at once and reports the most urgent.</p>
+      <p>It doesn't look at what you ran, so an editor or a pager is just a long command to it. While one is open, that shell counts as working and later as stuck.</p>
+      <p>For shells, waiting is a guess. It means something took over 30 seconds and you haven't run anything since. Agents report it themselves.</p>
+      <p>It follows up to eight shells and reports the most urgent one, so a failing shell can hide a working one.</p>
     </div>
   </div>
 </section>
 </main>
 
 <footer>
-  <p><a href="https://github.com/fortunexbt/ckitty">Source and tests on GitHub</a>, MIT licence. This page runs the same C, as 60 KB of WebAssembly. It keeps nothing and sends nothing.</p>
+  <p><a href="https://github.com/fortunexbt/ckitty">Source and tests on GitHub</a>, GPL-3.0. This page runs the same C as WebAssembly and stores no data about you.</p>
   <p>The eye model follows <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2923917/">work on crowding in peripheral vision</a>. The orange gene is <a href="https://pubmed.ncbi.nlm.nih.gov/40378840/">ARHGAP36, found in 2025</a>.</p>
 </footer>
 

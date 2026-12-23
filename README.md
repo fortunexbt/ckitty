@@ -1,160 +1,96 @@
 # ckitty
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/fortunexbt/ckitty/main/assets/ckitty-banner.svg" alt="ckitty, a tiny terminal cat" width="900">
-</p>
+A cat that lives in your terminal and knows how your day is going.
 
-<p align="center">
-  A tiny, animated terminal cat for the moments when your terminal needs a friend.
-</p>
+[![The ckitty page: a brick wall at night with one lit window, and a black and white cat at the glass](docs/page.png)](https://ckitty.vercel.app)
 
-<p align="center">
-  <a href="https://ckitty.vercel.app">live demo</a>
-  · <a href="https://github.com/fortunexbt/ckitty/blob/main/LICENSE">GPL-3.0</a>
-  · <a href="https://github.com/fortunexbt/ckitty/releases">releases</a>
-  · C11 · ncurses · macOS + Linux
-</p>
+Leave it open in a small pane at the edge of your screen. It watches your shells and your coding agents, and each state
+has its own movement, big enough to pick up from the corner of your eye:
 
-<p align="center">
-  <a href="https://ckitty.vercel.app"><img src="https://raw.githubusercontent.com/fortunexbt/ckitty/main/docs/web-demo.webp" alt="The ckitty web demo: a large ASCII cat playing in a terminal window, with a row of keycaps for its poses and palettes underneath" width="900"></a>
-</p>
+| Your shell is | The cat |
+| --- | --- |
+| quiet | keeps to itself |
+| working | runs from side to side |
+| stuck | chases its tail, close up |
+| failing | jumps on the spot |
+| waiting for you | comes to the glass and pats it |
 
-<p align="center"><em><a href="https://ckitty.vercel.app">ckitty.vercel.app</a> runs this same C renderer, compiled to WebAssembly.</em></p>
+[Try it on yourself](https://ckitty.vercel.app): the page keeps your eyes on a star, plays the cat off to the side, and
+asks what it was doing.
 
-ckitty is a small native program that draws ASCII cats directly in your terminal. Broad faces, rounded haunches, little paired paws, and curled tails give each of its four poses a distinctly feline silhouette. Blinking eyes, soft steps, subtle coat variations, and ambient twinkles keep it alive without becoming noisy. A warm amber palette and an unobtrusive interface make it a cozy place to leave your terminal.
+![The five movements in a 40 by 16 terminal pane](docs/signals.png)
 
-No account. No runtime. No Electron. Just a cat.
+## Install
 
-## Start here
-
-If you have a macOS or Linux machine, this is the whole installation:
+macOS or Linux, with a C compiler and make. Nothing else is needed.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/fortunexbt/ckitty/main/install.sh \
-  | sh -s -- --prefix "$HOME/.local"
+curl -fsSL https://raw.githubusercontent.com/fortunexbt/ckitty/main/install.sh | sh -s -- --prefix "$HOME/.local"
 ```
 
-Then:
+It never calls `sudo`. If `~/.local/bin` is not on your `PATH`, add it. Then let the cat hear your shell:
 
 ```sh
-ckitty
+eval "$(ckitty --hook zsh)"        # in .zshrc
+eval "$(ckitty --hook bash)"       # in .bashrc, bash 4.4 or newer
+ckitty --hook fish | source        # in config.fish
+ckitty --hook git > .git/hooks/post-commit && chmod +x .git/hooks/post-commit
+ckitty --hook claude               # settings to paste into Claude Code
 ```
 
-The installer builds and tests the one canonical `ckitty` binary, installs it under `$HOME/.local/bin`, and never calls `sudo`. If that directory is not on your `PATH` yet:
+Then run `ckitty`. Move the mouse to lead the moth, press space to pet it, `?` for the other keys, `q` to leave.
+
+## What it knows
+
+It hears that a command started, how it exited and how many seconds it took. The hook doesn't read the command itself or
+its output, and the program has no network code. What it knows is in one text file of under a kilobyte, `~/.local/state/ckitty/cat`. `ckitty --forget` deletes it.
+
+Stuck is learned. The cat keeps a count of how long your commands take, and calls one stuck when it has outlasted
+about 95% of those that got a third as far. On made-up workloads, against fixed alarms:
+
+| Builds of about | The cat notices after | False alarms per 1,000 commands | A fixed 5 minute alarm |
+| --- | --- | --- | --- |
+| 40 seconds | 1 min 31 s | 8.2 | 0.0 |
+| 2 min 30 s | 6 min 3 s | 5.6 | 11.6 |
+| 15 minutes | 48 min 17 s | 1.0 | 142.4 |
+
+Failing is two or more failures in a row. Waiting means something that took over 30 seconds has finished and
+nothing was typed after it, or that an agent said so. The most urgent shell wins, out of the last eight.
+
+It doesn't look at what you ran, so an editor or a pager is just a long command to it. While one is open, that shell
+counts as working and later as stuck.
+
+## Can you really tell without looking?
+
+@@READABLE@@
+
+I haven't tested this on people. The percentages move with how much noise I assume in the eye, so only the comparison
+between rows means much.
+
+## The rest of the cat
+
+- It has seven drives and does whatever it wants most. Over 720 simulated cat days it sleeps 16.0
+  hours a day in 15.4 naps, eats 9.9 times, and is busiest around dawn and dusk. Failures bring it over to sit with you.
+- Its coat comes from eleven real genes. Orange is on the X chromosome, so a tortoiseshell needs two different copies;
+  in 60,000 random cats every tortoiseshell has two X chromosomes, and 80% of orange cats are toms.
+- Two cats can have kittens, with `ckitty --litter 1 19`, or a link: `?dam=1&sire=19`.
+- It fits in a prompt. `PROMPT='$(ckitty --line zsh) %~ '` in zsh, with `setopt prompt_subst`.
+- `ckitty --day` prints one sentence. `ckitty --card` shows genes and drives.
+- `--still` shows one pose per signal, `--ascii` or `NO_COLOR` uses letters only.
+
+`ckitty --seed 19` visits the cat on the front page. `ckitty --adopt 19` keeps it. `ckitty --help` lists everything.
+
+## Build and check
 
 ```sh
-export PATH="$HOME/.local/bin:$PATH"
+make && ./ckitty --show waiting
+make check       # core, command line, a live session in a pseudo terminal, hooks in real shells
+make sanitize    # ASan and UBSan
+make fuzz        # a million mangled state files, codes and key presses
+make measure     # the table above
+make web         # the same C as WebAssembly, needs emscripten
 ```
 
-Want to try it without installing anything?
+The core never allocates memory, opens a file or reads a clock. `src/ck.h` is the whole interface.
 
-```sh
-git clone https://github.com/fortunexbt/ckitty.git
-cd ckitty
-make
-./ckitty
-```
-
-Tagged releases also include checksumed Linux x86_64 and Apple silicon archives.
-
-## In a browser
-
-[ckitty.vercel.app](https://ckitty.vercel.app) runs the real program, not a reimplementation of it. `src/ckitty_core.c` composes every frame into a character grid without touching a terminal library, and `src/web_curses.c` implements the dozen ncurses calls `src/ckitty.c` makes: it flushes the grid as ANSI into [xterm.js](https://xtermjs.org) and hands `getch()` to the browser event loop through Emscripten's Asyncify. The native build still links real ncurses.
-
-```sh
-brew install emscripten   # or install the emsdk
-make web                  # writes web/public/ckitty.js and ckitty.wasm
-```
-
-`web/public` is the whole site, so any static server will do. The compiled output and the xterm.js dist are committed, so deploying needs no toolchain.
-
-The page carries the same four poses, palettes, help screen and live reveal as the terminal. Under the keys it shows the `ckitty --seed` command that draws the cat on screen, and `?seed=123` in the address starts on the cat `ckitty --seed 123` draws. It leaves out what only a terminal can give: the screensaver loop, `--message`, `NO_COLOR`, and piping `--dump` into other commands.
-
-## The nice bits
-
-- `ckitty` — a cozy kitty in warm amber
-- `ckitty play` — a little more energy
-- `ckitty --theme moon` — a cool evening palette (`forest` is available too)
-- `ckitty --quiet` — start with the interface hidden
-- `ckitty --ascii` — plain, color-free output
-- `ckitty -l` — a piece-by-piece reveal
-- `ckitty -S -m "back soon"` — a quiet screensaver
-
-While it is running:
-
-```text
-space         cycle poses
-1 / 2 / 3 / 4  sit / sleep / play / walk
-n             summon a new kitty
-p             pause or resume
-t             cycle amber / moon / forest
-h             hide or show the interface
-?             open help (temporarily pauses the scene)
-esc           close help, or quit when help is closed
-q             quit from anywhere
-```
-
-Pause freezes motion, the piece-by-piece reveal, and screensaver movement. The layout and help adapt to smaller terminals and redraw safely on resize; very small windows get a friendly resize message. Palettes use 256 colors when available and fall back to eight colors. `--ascii` and `NO_COLOR=1` disable color, and terminals without color support stay readable.
-
-Messages support Unicode in a UTF-8 locale, including wide characters and combining accents. Long messages stop at the edge of their row.
-
-## A deterministic kitty
-
-For scripts, screenshots, tests, or just getting the same cat twice:
-
-```sh
-./ckitty --dump --seed 123 sit
-```
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/fortunexbt/ckitty/main/assets/ckitty-demo.gif" alt="A gallery of ckitty's deterministic ASCII frames" width="900">
-</p>
-
-`--dump` does not initialize ncurses. It writes one clean frame to standard output with no ANSI escapes, and it accepts `--frame`, `--width`, and `--height` when you need a particular canvas. Themes and interactive controls do not change its deterministic output.
-
-Most people never need the rest of the options. If you do, `ckitty --help` has the complete list.
-
-## Build it yourself
-
-Requirements: a C11 compiler, wide-character ncurses, and libm. The build uses `ncursesw` on Linux and `ncurses` on macOS; the packages below provide the required support.
-
-```sh
-make
-make check
-make sanitize
-```
-
-On macOS, Homebrew’s ncurses is detected automatically:
-
-```sh
-brew install ncurses
-```
-
-On Debian or Ubuntu, install `libncurses-dev`. Fedora calls the package `ncurses-devel`.
-
-To install from a checkout:
-
-```sh
-./install.sh --prefix "$HOME/.local"
-```
-
-For a system prefix, use `sudo make install PREFIX=/usr/local` explicitly. To remove an installation, run `make uninstall PREFIX=...`.
-
-## For contributors
-
-The renderer is deliberately small and deterministic. The useful checks are:
-
-```sh
-make check       # build, renderer tests, CLI tests, resize tests
-make sanitize    # AddressSanitizer + UndefinedBehaviorSanitizer
-make web         # rebuild the WebAssembly demo (needs emcc)
-make demo        # rebuild the README GIF (ImageMagick + FFmpeg)
-```
-
-`assets/ckitty-demo.gif` is made from real `--dump` frames, so the gallery stays honest. `tools/make-demo.sh` keeps the capture reproducible and the README animation intentionally slow enough to look at.
-
-More examples live in [EXAMPLES.md](EXAMPLES.md). The project layout is in [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md), and contribution notes are in [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## License
-
-GPL-3.0 — see [LICENSE](LICENSE).
+GPL-3.0. Fonts on the page are Gasoek One, Gabarito and Sometype Mono, all under the SIL Open Font License.

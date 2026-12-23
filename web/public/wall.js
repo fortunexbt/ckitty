@@ -3,11 +3,11 @@
 
 const TONES = ['#0f1230', '#151a3d', '#1b2149', '#2b2750', '#4b3154', '#7c4350', '#ab5c48', '#d98a50', '#f3b868']
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
-const pack = hex => 0xff000000 | (parseInt(hex.slice(5, 7), 16) << 16) | (parseInt(hex.slice(3, 5), 16) << 8) | parseInt(hex.slice(1, 3), 16)
+const pack = (/** @type {string} */ hex) => 0xff000000 | (parseInt(hex.slice(5, 7), 16) << 16) | (parseInt(hex.slice(3, 5), 16) << 8) | parseInt(hex.slice(1, 3), 16)
 const tones = TONES.map(pack)
 const PAINT = { on: ['#fff0c9', '#d9b98a', '#8d6a5c', '#5a3b46'].map(pack), off: ['#8b8fc4', '#666aa3', '#454a80', '#2a2e5c'].map(pack) }
 
-const hash = (x, y) => {
+const hash = (/** @type {number} */ x, /** @type {number} */ y) => {
   let h = Math.imul(x, 374761393) + Math.imul(y, 668265263)
   h = Math.imul(h ^ (h >>> 13), 1274126177)
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296
@@ -47,13 +47,13 @@ export function paintWall(canvas, px, top, panes, lit) {
     }
   }
   const [hi, mid, low, dark] = lit ? PAINT.on : PAINT.off
-  const bar = (x0, y0, x1, y1, c) => {
+  const bar = (/** @type {number} */ x0, /** @type {number} */ y0, /** @type {number} */ x1, /** @type {number} */ y1, /** @type {number} */ c) => {
     for (let y = Math.max(0, y0); y < Math.min(H, y1); y++) for (let x = Math.max(0, x0); x < Math.min(W, x1); x++) out[y * W + x] = c
   }
   for (const p of panes) {
     const x0 = p.x, y0 = p.y, x1 = p.x + p.w, y1 = p.y + p.h
     // Brick lintel on end, painted frame, stone sill and its shadow.
-    for (let x = x0 - 6; x < x1 + 6; x++) {
+    for (let x = x0 - 5; x < x1 + 5; x++) {
       const c = tones[lit ? ((x - x0 + 600) % 6 === 0 ? 3 : 6) : ((x - x0 + 600) % 6 === 0 ? 0 : 3)]
       bar(x, y0 - 13, x + 1, y0 - 4, c)
     }

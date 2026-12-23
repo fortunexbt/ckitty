@@ -58,7 +58,7 @@ function pane(art, x0, y0, w, h) {
 
 function frame(art, x0, y0, w, h) {
   const x1 = x0 + w, y1 = y0 + h, [hi, mid, low, dark] = ['#fff0c9', '#d9b98a', '#8d6a5c', '#5a3b46']
-  for (let x = x0 - 6; x < x1 + 6; x++) art.bar(x, y0 - 13, x + 1, y0 - 4, TONES[(x - x0 + 600) % 6 === 0 ? 3 : 6])
+  for (let x = x0 - 5; x < x1 + 5; x++) art.bar(x, y0 - 13, x + 1, y0 - 4, TONES[(x - x0 + 600) % 6 === 0 ? 3 : 6])
   art.bar(x0 - 4, y0 - 4, x1 + 4, y1 + 1, mid); art.bar(x0 - 4, y0 - 4, x1 + 4, y0 - 3, hi); art.bar(x0 - 4, y0 - 4, x0 - 3, y1 + 1, hi)
   art.bar(x0 - 1, y0 - 1, x1 + 1, y0, low); art.bar(x0 - 1, y0, x0, y1, low); art.bar(x1 + 3, y0 - 3, x1 + 4, y1 + 1, low)
   art.bar(x0 - 8, y1 + 1, x1 + 8, y1 + 3, hi); art.bar(x0 - 8, y1 + 3, x1 + 8, y1 + 6, mid); art.bar(x0 - 7, y1 + 6, x1 + 7, y1 + 8, dark)
@@ -78,7 +78,7 @@ function sitting(art, ox, oy, cat, pose, heading, scale) {
   for (let y = 0; y < 128; y++) for (let x = 0; x < 160; x++) { const p = at + (y * 160 + x) * 4; art.dot(ox - 80 + x, oy - 116 + y, mem.subarray(p, p + 4)) }
 }
 
-const CAT = process.argv[2] ?? '47'
+const CAT = process.argv[2] ?? '19'
 const save = (name, data) => { writeFileSync(new URL(name, here), data); console.log(name, data.length) }
 
 const tile = new Art(64, 64); wall(tile, [], true); save('wall.png', tile.png())

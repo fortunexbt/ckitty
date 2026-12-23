@@ -27,7 +27,7 @@ static size_t length(const char* s) { size_t n = 0; while (n < sizeof(text) && s
 
 static ck_genome genome_in_text(void) {
     ck_genome g;
-    return ck_genome_parse(text, length(text), &g) ? g : ck_genome_from_seed(47);
+    return ck_genome_parse(text, length(text), &g) ? g : ck_genome_from_seed(19);
 }
 
 static size_t put(size_t at, const char* s) {
@@ -305,6 +305,21 @@ void EXPORT(loose_draw)(float scale) {
     ck_view v = view_for(scale, loose.heading, 1.0f);
     ck_draw(&pic, &v, &loose.coat, &loose.now);
     keep_bounds();
+    /* A rim of moonlight, or a black cat would be gone against the wall. */
+    static uint8_t edge[CK_PIC_W * CK_PIC_H];
+    int x0 = pic.x0 - 1, y0 = pic.y0 - 1, x1 = pic.x1 + 1, y1 = pic.y1 + 1;
+    if (x0 < 1 || y0 < 1 || x1 >= CK_PIC_W || y1 >= CK_PIC_H) return;
+    for (int y = y0; y < y1; y++)
+        for (int x = x0; x < x1; x++) {
+            const uint8_t* p = &pic.rgba[(y * CK_PIC_W + x) * 4 + 3];
+            edge[y * CK_PIC_W + x] = !p[0] && (p[4] || p[-4] || p[CK_PIC_W * 4]);
+        }
+    for (int y = y0; y < y1; y++)
+        for (int x = x0; x < x1; x++) {
+            uint8_t* p = &pic.rgba[(y * CK_PIC_W + x) * 4];
+            if (edge[y * CK_PIC_W + x]) { p[0] = 126; p[1] = 132; p[2] = 190; p[3] = 255; }
+        }
+    bounds[0] = x0; bounds[1] = y0; bounds[2] = x1; bounds[3] = y1;
 }
 
 /* ---------- shells ---------- */

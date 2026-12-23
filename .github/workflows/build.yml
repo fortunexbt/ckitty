@@ -38,3 +38,12 @@ jobs:
       - run: make sanitize CC=clang
       - run: make fuzz CC=clang
       - run: make fuzz-libfuzzer
+
+  page:
+    name: Page
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: make
+      - run: node tests/test_web.mjs
+      - run: npx --yes -p typescript@5.9.3 tsc -p web
