@@ -1,97 +1,81 @@
+# ckitty needs a C11 compiler and nothing else.
 CC ?= cc
-CPPFLAGS ?=
-CFLAGS ?= -Wall -Wextra -Wpedantic -Wconversion -std=c11
-LDFLAGS ?=
-# macOS exposes wide-character curses through ncurses; Linux ships it as
-# ncursesw in the same development package.
-ifeq ($(shell uname -s),Darwin)
-LDLIBS ?= -lncurses -lm
-else
-LDLIBS ?= -lncursesw -lm
-endif
+CFLAGS ?= -O2
 PREFIX ?= /usr/local
+WARN = -std=c11 -Wall -Wextra -Wpedantic -Wconversion -Wshadow
+STRICT = $(WARN) -Werror
+SAN = -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
 
-APP = ckitty
-TEST = ckitty_test
-SRCDIR = src
-TESTDIR = tests
+CORE = $(filter-out src/main.c src/web.c,$(wildcard src/*.c))
+WEB = $(filter-out src/main.c src/state.c src/input.c,$(wildcard src/*.c))
+OBJ = $(patsubst src/%.c,build/%.o,$(CORE) src/main.c)
 
-APP_OBJS = $(SRCDIR)/ckitty.o $(SRCDIR)/ckitty_core.o
-TEST_OBJS = $(TESTDIR)/test_ckitty_core.o $(SRCDIR)/ckitty_core.o
-SANITIZER_FLAGS = -fsanitize=address,undefined -fno-omit-frame-pointer
+.PHONY: all check test sanitize fuzz fuzz-libfuzzer measure readable web install uninstall clean
 
-# Homebrew keeps ncurses keg-only on macOS. Auto-detect it when available,
-# while still allowing packagers to override CPPFLAGS/LDFLAGS explicitly.
-ifeq ($(shell uname -s),Darwin)
-NCURSES_PREFIX ?= $(shell brew --prefix ncurses 2>/dev/null)
-ifneq ($(strip $(NCURSES_PREFIX)),)
-CPPFLAGS += -I$(NCURSES_PREFIX)/include
-LDFLAGS += -L$(NCURSES_PREFIX)/lib
-endif
-endif
+all: ckitty
 
-# Sanitizer instrumentation must survive caller-supplied build flags.
-override CFLAGS += $(SANITIZE)
-override LDFLAGS += $(SANITIZE)
+ckitty: $(OBJ)
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^ -lm
 
-# WebAssembly build: the same ckitty.c, with web_curses.c standing in for
-# ncurses and emitting ANSI to a terminal in the page.
-EMCC ?= emcc
-WEB_SRCS = $(SRCDIR)/ckitty.c $(SRCDIR)/ckitty_core.c $(SRCDIR)/web_curses.c
-WEB_OUT = web/public/ckitty.js
-EMFLAGS = -O3 -std=c11 -Wall -Wextra -DCKITTY_WEB \
-	-sASYNCIFY -sMODULARIZE=1 -sEXPORT_NAME=createCkitty -sINVOKE_RUN=0 \
-	-sEXPORTED_RUNTIME_METHODS=callMain -sALLOW_MEMORY_GROWTH=1 \
-	-sENVIRONMENT=web -sFILESYSTEM=0 --closure 0
+build/%.o: src/%.c src/ck.h
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARN) -c -o $@ $<
 
-.PHONY: all check test test-cli test-resize test-web sanitize demo install uninstall clean web
+build/test_core: tests/test_core.c $(CORE) src/ck.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) $(STRICT) -o $@ tests/test_core.c $(CORE) -lm
 
-all: $(APP)
+build/measure: tests/measure.c $(CORE) src/ck.h
+	@mkdir -p build
+	$(CC) $(CFLAGS) $(STRICT) -o $@ tests/measure.c $(CORE) -lm
 
-$(APP): $(APP_OBJS)
-	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)
+# What you want before trusting a build.
+check: ckitty build/test_core
+	./build/test_core
+	sh tests/test_cli.sh ./ckitty
+	python3 tests/test_terminal.py ./ckitty
 
-$(TEST): $(TEST_OBJS)
-	$(CC) $(LDFLAGS) -o $@ $^ -lm
-
-$(SRCDIR)/ckitty.o: $(SRCDIR)/ckitty.c $(SRCDIR)/ckitty_core.h
-$(SRCDIR)/ckitty_core.o: $(SRCDIR)/ckitty_core.c $(SRCDIR)/ckitty_core.h
-$(TESTDIR)/test_ckitty_core.o: $(TESTDIR)/test_ckitty_core.c $(SRCDIR)/ckitty_core.h
-
-%.o:
-	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
-
-test: $(TEST)
-	./$(TEST)
-
-test-cli: $(APP)
-	$(TESTDIR)/test_cli.sh ./$(APP)
-
-check: all test test-cli test-resize
-
-test-resize: $(APP)
-	python3 tests/test_resize.py ./$(APP)
-
-# Needs the playwright package; not part of `check` so CI stays dependency-free.
-test-web:
-	node tests/test_web_keys.mjs
-
-demo: all
-	./tools/make-demo.sh
-
-web: $(WEB_SRCS) $(SRCDIR)/ckitty_core.h $(SRCDIR)/web_curses.h
-	$(EMCC) $(EMFLAGS) $(WEB_SRCS) -o $(WEB_OUT)
+test: check
 
 sanitize:
-	$(MAKE) clean
-	$(MAKE) SANITIZE="$(SANITIZER_FLAGS)" check
+	@mkdir -p build
+	$(CC) $(SAN) $(STRICT) -o build/test_core_san tests/test_core.c $(CORE) -lm
+	$(CC) $(SAN) $(STRICT) -o build/ckitty_san $(CORE) src/main.c -lm
+	./build/test_core_san
+	sh tests/test_cli.sh ./build/ckitty_san
 
-install: $(APP)
-	install -d "$(PREFIX)/bin"
-	install -m 755 $(APP) "$(PREFIX)/bin/ckitty"
+fuzz:
+	@mkdir -p build
+	$(CC) $(SAN) $(STRICT) -DFUZZ_DRIVER -o build/fuzz tests/fuzz.c $(CORE) -lm
+	./build/fuzz 1000000
+
+# Needs a clang that ships libFuzzer; Apple's does not.
+fuzz-libfuzzer:
+	@mkdir -p build/corpus
+	clang -g -O1 -fsanitize=fuzzer,address,undefined $(WARN) -o build/fuzz_lib tests/fuzz.c $(CORE) -lm
+	./build/fuzz_lib -max_len=2048 -max_total_time=60 build/corpus
+
+# The numbers on the page and in the README: can the signals be told apart
+# out of the corner of an eye? readable fails if the cat stops being legible.
+measure: build/measure
+	./build/measure --json > docs/readability.json
+	./build/measure
+
+readable: build/measure
+	./build/measure --check
+
+# The page runs the same C. The result is committed, so a deploy needs no
+# toolchain. Any recent emscripten will do.
+web:
+	emcc -Oz -flto $(WARN) --no-entry -sSTANDALONE_WASM -sMALLOC=none -sFILESYSTEM=0 \
+	  -sTOTAL_STACK=65536 -sINITIAL_MEMORY=8388608 -o web/public/ckitty.wasm $(WEB)
+
+install: ckitty
+	install -d "$(DESTDIR)$(PREFIX)/bin"
+	install -m 755 ckitty "$(DESTDIR)$(PREFIX)/bin/ckitty"
 
 uninstall:
-	rm -f "$(PREFIX)/bin/ckitty"
+	rm -f "$(DESTDIR)$(PREFIX)/bin/ckitty"
 
 clean:
-	rm -f $(APP) $(TEST) $(APP_OBJS) $(TEST_OBJS)
+	rm -rf build ckitty

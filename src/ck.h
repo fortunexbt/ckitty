@@ -258,7 +258,8 @@ typedef struct {
 } ck_shells;
 
 void ck_shell_start(ck_shells* w, uint32_t id, int64_t now);
-void ck_shell_end(ck_shells* w, uint32_t id, int64_t now, int status, float seconds);
+/* 0 when nothing was known to be running there; then nothing is recorded. */
+int ck_shell_end(ck_shells* w, uint32_t id, int64_t now, int status, float seconds);
 void ck_shell_ask(ck_shells* w, uint32_t id, int64_t now);
 void ck_shell_drop(ck_shells* w, uint32_t id);
 /* Has this one been running longer than your own history can explain? */
@@ -267,6 +268,7 @@ ck_signal ck_session_signal(const ck_shells* w, const ck_session* s, int64_t now
 /* The most urgent signal of all sessions, how many share it, and since when. */
 ck_signal ck_shell_signal(const ck_shells* w, int64_t now, int* count, int* known, int64_t* since);
 const char* ck_signal_name(int signal);
+int ck_signal_parse(const char* name);   /* -1 when there is none */
 const char* ck_signal_move(int signal);
 int ck_shell_words(const ck_shells* w, int64_t now, char* out, size_t cap);
 
@@ -391,6 +393,13 @@ void ck_room_draw(ck_room* r, const ck_cat* cat, ck_pic* pic, float hour, float 
 void ck_room_text(ck_room* r, int col, int row, const char* utf8, ck_px ink);
 /* A prompt-sized cat. Returns the number of columns it takes up. */
 int ck_line(const ck_state* s, ck_color_mode mode, const char* open, const char* close, char* out, size_t cap);
+
+/* ---------- what the terminal sends ---------- */
+
+typedef struct { int key, mouse, x, y, button, press; } ck_input;
+
+/* Takes one key or mouse report off the front; 0 means wait for more. */
+size_t ck_input_next(const char* b, size_t n, ck_input* in);
 
 /* ---------- the corner of your eye ---------- */
 

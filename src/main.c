@@ -124,6 +124,16 @@ static int fail(const char* what, const char* arg) {
 
 static int parse_cat(const char* text, ck_genome* out) { return ck_genome_parse(text, strlen(text), out); }
 
+static uint32_t parse_pid(const char* text) {
+    char* end;
+    if (!text || *text < '0' || *text > '9') return 0;
+    errno = 0;
+    unsigned long v = strtoul(text, &end, 10);
+    return *end || errno || v > INT32_MAX ? 0 : (uint32_t)v;
+}
+
+static uint32_t env_pid(const char* name) { return parse_pid(getenv(name)); }
+
 static ck_color_mode color_mode(int is_tty) {
     const char* no = getenv("NO_COLOR");
     const char* term = getenv("TERM");
@@ -149,9 +159,18 @@ static void usage(FILE* f) {
         "  ckitty --line [zsh|bash]   the cat, prompt sized\n"
         "  ckitty --once              print the cat as it is now and leave\n"
         "  ckitty --card [CAT]        coat, genes and drives\n\n"
-        "Let it notice your work (exit status and duration, nothing else):\n"
+        "Let it watch your shells (when a command starts, its exit status, how long it took):\n"
         "  eval \"$(ckitty --hook zsh)\"      also bash and fish\n"
-        "  ckitty --hook git > .git/hooks/post-commit && chmod +x .git/hooks/post-commit\n\n"
+        "  ckitty --hook claude             the same for Claude Code, as settings to paste\n"
+        "  ckitty --hook git > .git/hooks/post-commit && chmod +x .git/hooks/post-commit\n"
+        "  ckitty --note start|wait|bye PID, or STATUS SECONDS PID   for anything else\n\n"
+        "Then keep ckitty open in a pane at the edge of your screen:\n"
+        "  quiet     it keeps to itself\n"
+        "  working   it runs from side to side\n"
+        "  stuck     it chases its tail, close up\n"
+        "  failing   it jumps on the spot\n"
+        "  waiting   it comes to the glass and pats it\n"
+        "  ckitty --show SIGNAL       see one of them now\n\n"
         "Cats. CAT is a seed such as 123, or a 13 character code:\n"
         "  ckitty --seed CAT          visit a cat without keeping it\n"
         "  ckitty --adopt CAT         make it yours; the old file is kept as cat.old\n"
@@ -162,47 +181,69 @@ static void usage(FILE* f) {
         "  ckitty --dump [--seed CAT] [sit|sleep|play|walk] [--frame N]\n"
         "  --ascii                    letters only; NO_COLOR does the same\n"
         "  --quiet                    no words under the cat\n"
+        "  --still                    no animation, one pose per signal\n"
         "  -h, --help    -v, --version\n\n"
         "While you sit with it: move the mouse to lead the moth, space to pet,\n"
         "m moth, c card, ? keys, q quit.\n", f);
 }
 
+#define HOOK_NOTE \
+    "# Tells the cat when a command starts, its exit status and how many seconds it\n" \
+    "# took. The command itself is never read.\n"
+
 static const char* const hook_zsh =
-    "# ckitty hook for zsh. Passes on two numbers per command: its exit status and\n"
-    "# how many seconds it took. The command itself is never read.\n"
+    "# ckitty hook for zsh.\n" HOOK_NOTE
     "zmodload zsh/datetime\n"
-    "_ckitty_start() { _ckitty_t=$EPOCHREALTIME }\n"
+    "[[ $CKITTY_SHELL == $$ ]] || export CKITTY_OUTER=$CKITTY_SHELL CKITTY_SHELL=$$\n"
+    "_ckitty_start() { _ckitty_t=$EPOCHREALTIME; ckitty --note start $$ >/dev/null 2>&1 </dev/null }\n"
     "_ckitty_done() {\n"
     "  local s=$?\n"
     "  [[ -n $_ckitty_t ]] || return 0\n"
-    "  ckitty --note $s $(( EPOCHREALTIME - _ckitty_t )) >/dev/null 2>&1 &!\n"
+    "  ckitty --note $s $(( EPOCHREALTIME - _ckitty_t )) $$ >/dev/null 2>&1 </dev/null\n"
     "  unset _ckitty_t\n"
     "}\n"
     "preexec_functions+=(_ckitty_start)\n"
     "precmd_functions=(_ckitty_done $precmd_functions)\n";
 
 static const char* const hook_bash =
-    "# ckitty hook for bash 4.4 or newer. Passes on two numbers per command: its exit\n"
-    "# status and how many seconds it took. The command itself is never read.\n"
-    "PS0='${_ckitty_n:$((_ckitty_t=SECONDS+1,0)):0}'\"$PS0\"\n"
+    "# ckitty hook for bash 4.4 or newer.\n" HOOK_NOTE
+    "[ \"$CKITTY_SHELL\" = $$ ] || export CKITTY_OUTER=$CKITTY_SHELL CKITTY_SHELL=$$\n"
     "_ckitty_n=\n"
+    "PS0='${_ckitty_n:$((_ckitty_t=SECONDS+1,0)):0}$(ckitty --note start $$ >/dev/null 2>&1 </dev/null)'\"$PS0\"\n"
     "_ckitty_done() {\n"
     "  local s=$?\n"
     "  [ -n \"$_ckitty_t\" ] || return $s\n"
-    "  (ckitty --note \"$s\" \"$((SECONDS + 1 - _ckitty_t))\" >/dev/null 2>&1 &)\n"
+    "  ckitty --note \"$s\" \"$((SECONDS + 1 - _ckitty_t))\" $$ >/dev/null 2>&1 </dev/null\n"
     "  unset _ckitty_t\n"
     "  return $s\n"
     "}\n"
     "PROMPT_COMMAND=\"_ckitty_done${PROMPT_COMMAND:+;$PROMPT_COMMAND}\"\n";
 
 static const char* const hook_fish =
-    "# ckitty hook for fish. Passes on two numbers per command: its exit status and\n"
-    "# how many seconds it took. The command itself is never read.\n"
+    "# ckitty hook for fish.\n" HOOK_NOTE
+    "if test \"$CKITTY_SHELL\" != $fish_pid\n"
+    "    set -gx CKITTY_OUTER $CKITTY_SHELL\n"
+    "    set -gx CKITTY_SHELL $fish_pid\n"
+    "end\n"
+    "function _ckitty_start --on-event fish_preexec\n"
+    "    ckitty --note start $fish_pid >/dev/null 2>&1 </dev/null\n"
+    "end\n"
     "function _ckitty_done --on-event fish_postexec\n"
     "    set -l s $status\n"
-    "    ckitty --note $s (math $CMD_DURATION / 1000) >/dev/null 2>&1 &\n"
-    "    disown 2>/dev/null\n"
+    "    ckitty --note $s (math $CMD_DURATION / 1000) $fish_pid >/dev/null 2>&1 </dev/null\n"
     "end\n";
+
+/* Four moments, one process number. The prompt and the reply go to the hook's
+ * standard input, which ckitty does not open. */
+static const char* const hook_claude =
+    "{\n"
+    "  \"hooks\": {\n"
+    "    \"UserPromptSubmit\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"ckitty --note start $PPID </dev/null\"}]}],\n"
+    "    \"Notification\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"ckitty --note wait $PPID </dev/null\"}]}],\n"
+    "    \"Stop\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"ckitty --note wait $PPID </dev/null\"}]}],\n"
+    "    \"SessionEnd\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"ckitty --note bye $PPID </dev/null\"}]}]\n"
+    "  }\n"
+    "}\n";
 
 static const char* const hook_git =
     "#!/bin/sh\n"
@@ -491,31 +532,6 @@ static int screen_on(void) {
     return 1;
 }
 
-typedef struct { int key, mouse, x, y, button, press; } Input;
-
-/* Pulls one key or mouse report out of the buffer; 0 means wait for more. */
-static size_t next_input(const char* b, size_t n, Input* in) {
-    memset(in, 0, sizeof(*in));
-    if (n == 0) return 0;
-    if (b[0] != '\x1b') { in->key = (unsigned char)b[0]; return 1; }
-    if (n == 1) { in->key = 27; return 1; }
-    if (b[1] != '[') { in->key = 0; return 2; }
-    size_t i = 2;
-    while (i < n && !(b[i] >= '@' && b[i] <= '~')) i++;
-    if (i >= n) return n > 48 ? n : 0;
-    if (b[2] == '<' && (b[i] == 'M' || b[i] == 'm')) {
-        int v[3] = {0, 0, 0}, k = 0;
-        for (size_t j = 3; j < i && k < 3; j++) {
-            if (b[j] == ';') k++;
-            else if (b[j] >= '0' && b[j] <= '9' && v[k] < 10000) v[k] = v[k] * 10 + (b[j] - '0');
-        }
-        in->mouse = 1;
-        in->button = v[0]; in->x = v[1] - 1; in->y = v[2] - 1;
-        in->press = b[i] == 'M' && !(v[0] & 32) && (v[0] & 3) != 3;
-    }
-    return i + 1;
-}
-
 static float moon_phase(int64_t now) {
     /* New moon of 6 January 2000, 18:14 UTC, and the mean synodic month. */
     double m = (double)(now - 947182440) / 2551442.877;
@@ -563,7 +579,32 @@ static void card(ck_room* r, const ck_state* s, const ck_cat* c) {
     }
 }
 
-static int live(ck_genome visit, int visiting, ck_color_mode mode, int ascii, int quiet) {
+/* Shells that are gone, and the one ckitty itself was started from. */
+static void drop_dead(ck_shells* w) {
+    ck_shell_drop(w, env_pid("CKITTY_SHELL"));
+    for (int i = 0; i < CK_SESSIONS; i++) {
+        uint32_t id = w->session[i].id;
+        if (id && kill((pid_t)id, 0) != 0 && errno == ESRCH) ck_shell_drop(w, id);
+    }
+}
+
+/* Writes the cat back. What the hooks wrote about shells is newer than what
+ * this process remembers, so that part of the file stays. */
+static void save_mine(ck_state* s, const ck_cat* cat) {
+    int fd = state_open(1);
+    ck_state now;
+    if (fd < 0) return;
+    if (state_load(fd, &now) && now.genome == s->genome) s->shells = now.shells;
+    drop_dead(&s->shells);
+    s->mind = cat->mind;
+    s->mind.watched = 0.0f;
+    s->mind.duty = 0;
+    s->seen = now_s();
+    (void)state_save(fd, s);
+    close(fd);
+}
+
+static int live(ck_genome visit, int visiting, int show, ck_color_mode mode, int ascii, int quiet, int still) {
     ck_state s;
     int fresh = 0, keep = !visiting;
     if (visiting) new_state(&s, visit);
@@ -580,6 +621,7 @@ static int live(ck_genome visit, int visiting, ck_color_mode mode, int ascii, in
             ck_state_catch_up(&s, now_s(), utc_offset());
             ck_temper t;
             ck_temper_from_genome(s.genome, &t);
+            drop_dead(&s.shells);
             if (away > 3 * 3600) ck_mind_note(&s.mind, &t, CK_NOTE_HELLO, 0, 0.0f);
             (void)state_save(fd, &s);
             close(fd);
@@ -616,8 +658,8 @@ static int live(ck_genome visit, int visiting, ck_color_mode mode, int ascii, in
         }
         struct pollfd p = {STDIN_FILENO, POLLIN, 0};
         /* A sleeping cat needs few frames. */
-        int calm = cat.mind.act == CK_SLEEP && cat.dest_ledge < 0 && !room.world.moth;
-        (void)poll(&p, 1, calm ? 160 : 33);
+        int calm = cat.signal == CK_QUIET && cat.mind.act == CK_SLEEP && cat.dest_ledge < 0 && !room.world.moth;
+        (void)poll(&p, 1, still ? 500 : calm ? 160 : 33);
         if (p.revents & (POLLHUP | POLLERR)) break;
         double t = clock_s();
         float dt = (float)(t - last);
@@ -629,8 +671,11 @@ static int live(ck_genome visit, int visiting, ck_color_mode mode, int ascii, in
         }
         size_t used;
         size_t at = 0;
-        Input e;
-        while ((used = next_input(in + at, in_len - at, &e)) > 0) {
+        ck_input e;
+        /* A lone escape may be the start of a report that is still on its way. */
+        int torn = (p.revents & POLLIN) && in_len > 0 && in[in_len - 1] == '\x1b';
+        if (torn) in_len--;
+        while ((used = ck_input_next(in + at, in_len - at, &e)) > 0) {
             at += used;
             if (e.mouse) {
                 if (e.press && over_cat(&cat, e.x, e.y)) { ck_mind_note(&cat.mind, &cat.temper, CK_NOTE_PET, 0, 0.0f); touched = t; }
@@ -655,8 +700,12 @@ static int live(ck_genome visit, int visiting, ck_color_mode mode, int ascii, in
         memmove(in, in + at, in_len - at);
         in_len -= at;
         if (in_len == sizeof(in)) in_len = 0;
+        if (torn) in[in_len++] = '\x1b';
 
         cat.mind.watched = t - touched < 40.0 ? 1.0f : 0.0f;
+        int known = 0;
+        cat.signal = (uint8_t)(show >= 0 ? (ck_signal)show : ck_shell_signal(&s.shells, now, NULL, &known, NULL));
+        cat.mind.duty = known > 0 || show >= 0;
         if (t - looked > 0.3) {
             looked = t;
             now = now_s();
@@ -671,23 +720,22 @@ static int live(ck_genome visit, int visiting, ck_color_mode mode, int ascii, in
                 )) {
                 int fd = state_open(0);
                 ck_state other;
-                if (fd >= 0 && state_load(fd, &other) && other.genome == s.genome) { s = other; cat.mind = s.mind; saved_at = t; }
+                if (fd >= 0 && state_load(fd, &other) && other.genome == s.genome) { s = other; cat.mind = s.mind; drop_dead(&s.shells); saved_at = t; }
                 if (fd >= 0) close(fd);
                 seen = st;
             } else if (keep && t - saved_at > 20.0) {
                 saved_at = t;
-                int fd = state_open(1);
-                if (fd >= 0) {
-                    s.mind = cat.mind;
-                    s.seen = now;
-                    (void)state_save(fd, &s);
-                    close(fd);
-                    (void)stat(path, &seen);
-                }
+                save_mine(&s, &cat);
+                (void)stat(path, &seen);
             }
             ck_mind_new_day(&cat.mind, ck_day_number(now, zone));
         }
         float hour = ck_hour(now, zone);
+        if (still) {
+            ck_mind_step(&cat.mind, &cat.temper, dt, hour);
+            ck_cat_settle(&cat, &room.world);
+            dt = 0.0f;
+        }
         while (dt > 0.0f) {
             float d = dt > 0.05f ? 0.05f : dt;
             ck_room_step(&room, &cat, d, hour);
@@ -699,26 +747,15 @@ static int live(ck_genome visit, int visiting, ck_color_mode mode, int ascii, in
         if (show_card) card(&room, &s, &cat);
         if (!quiet && room.rows > 6) {
             char words[200];
-            ck_day_words(&cat.mind, s.name, hour, words, sizeof(words));
+            if (show >= 0) (void)snprintf(words, sizeof(words), "%s: %s %s.", ck_signal_name(show), s.name, ck_signal_move(show));
+            else if (!ck_shell_words(&s.shells, now, words, sizeof(words))) ck_day_words(&cat.mind, s.name, hour, words, sizeof(words));
             ck_room_text(&room, 2, room.rows - 1, words, (ck_px){176, 166, 156, 255});
             if (room.cols > 100) ck_room_text(&room, room.cols - 8, room.rows - 1, "? keys", (ck_px){110, 104, 104, 255});
         }
         present(ascii ? CK_COLOR_NONE : mode);
     }
     screen_off();
-    if (keep) {
-        int fd = state_open(1);
-        ck_state other;
-        if (fd >= 0) {
-            /* Anything the hook wrote in the last moment wins. */
-            if (stat(path, &st) == 0 && st.st_mtime > seen.st_mtime + 1 && state_load(fd, &other)) cat.mind = other.mind;
-            s.mind = cat.mind;
-            s.mind.watched = 0.0f;
-            s.seen = now_s();
-            (void)state_save(fd, &s);
-            close(fd);
-        }
-    }
+    if (keep) save_mine(&s, &cat);
     return 0;
 }
 
@@ -733,19 +770,29 @@ static int peek(ck_state* s) {
     return ok;
 }
 
-static int do_note(const char* a, const char* b) {
-    ck_note note = CK_NOTE_EXIT;
+/* --note start PID, wait PID, bye PID, commit, or STATUS [SECONDS [PID]]. */
+static int do_note(int n, char** arg) {
+    enum { START, WAIT, BYE, COMMIT, END } what = END;
     long status = 0;
     double seconds = 0.0;
+    uint32_t pid = 0;
     char* end;
-    if (strcmp(a, "commit") == 0) note = CK_NOTE_COMMIT;
+    if (!strcmp(arg[0], "start")) what = START;
+    else if (!strcmp(arg[0], "wait")) what = WAIT;
+    else if (!strcmp(arg[0], "bye")) what = BYE;
+    else if (!strcmp(arg[0], "commit")) what = COMMIT;
     else {
-        status = strtol(a, &end, 10);
-        if (*end || end == a || status < 0 || status > 255) return fail("not an exit status", a);
-        if (b) {
-            seconds = strtod(b, &end);
-            if (*end || end == b || !(seconds >= 0.0)) return fail("not a number of seconds", b);
+        status = strtol(arg[0], &end, 10);
+        if (*end || end == arg[0] || status < 0 || status > 255) return fail("not an exit status", arg[0]);
+        if (n > 1) {
+            seconds = strtod(arg[1], &end);
+            if (*end || end == arg[1] || !(seconds >= 0.0)) return fail("not a number of seconds", arg[1]);
         }
+    }
+    if (what != COMMIT) {
+        const char* text = what == END ? (n > 2 ? arg[2] : NULL) : n > 1 ? arg[1] : NULL;
+        pid = parse_pid(text);
+        if (!pid && (text || what != END)) return fail("not a process number", text);
     }
     int fd = state_open(1);
     if (fd < 0) return 1;
@@ -754,10 +801,20 @@ static int do_note(const char* a, const char* b) {
         if (!state_empty(fd)) { close(fd); return 1; }
         new_state(&s, chance_genome());
     }
-    ck_state_catch_up(&s, now_s(), utc_offset());
+    int64_t now = now_s();
+    ck_state_catch_up(&s, now, utc_offset());
     ck_temper t;
     ck_temper_from_genome(s.genome, &t);
-    ck_mind_note(&s.mind, &t, note, (int)status, (float)(seconds > 86400.0 ? 86400.0 : seconds));
+    /* The shell this one was started from is only waiting for it. */
+    uint32_t shell = env_pid("CKITTY_SHELL"), outer = pid == shell ? env_pid("CKITTY_OUTER") : shell;
+    if (pid && outer) ck_shell_drop(&s.shells, outer);
+    int real = 1;
+    if (what == START) ck_shell_start(&s.shells, pid, now);
+    else if (what == WAIT) ck_shell_ask(&s.shells, pid, now);
+    else if (what == BYE) ck_shell_drop(&s.shells, pid);
+    else if (what == END && pid) real = ck_shell_end(&s.shells, pid, now, (int)status, (float)(seconds > 1e6 ? 1e6 : seconds));
+    if (what == COMMIT) ck_mind_note(&s.mind, &t, CK_NOTE_COMMIT, 0, 0.0f);
+    else if (what == END && real) ck_mind_note(&s.mind, &t, CK_NOTE_EXIT, (int)status, (float)(seconds > 86400.0 ? 86400.0 : seconds));
     int ok = state_save(fd, &s);
     close(fd);
     return ok ? 0 : 1;
@@ -785,7 +842,7 @@ static int do_adopt(ck_genome genome) {
 
 int main(int argc, char** argv) {
     enum { LIVE, DAY, LINE, ONCE, CARD, DUMP } what = LIVE;
-    int tty = isatty(STDOUT_FILENO), ascii = 0, quiet = 0, have_cat = 0, have_pose = 0;
+    int tty = isatty(STDOUT_FILENO), ascii = 0, quiet = 0, still = 0, show = -1, have_cat = 0, have_pose = 0;
     const char* wrap_open = "";
     const char* wrap_close = "";
     const char* pose = "sit";
@@ -800,14 +857,15 @@ int main(int argc, char** argv) {
         if (IS("-v") || IS("--version")) { puts("ckitty " VERSION); return 0; }
         if (IS("--hook")) {
             const char* text = !next ? NULL : !strcmp(next, "zsh") ? hook_zsh : !strcmp(next, "bash") ? hook_bash :
-                               !strcmp(next, "fish") ? hook_fish : !strcmp(next, "git") ? hook_git : NULL;
-            if (!text) return fail("--hook takes zsh, bash, fish or git", next);
+                               !strcmp(next, "fish") ? hook_fish : !strcmp(next, "git") ? hook_git :
+                               !strcmp(next, "claude") ? hook_claude : NULL;
+            if (!text) return fail("--hook takes zsh, bash, fish, git or claude", next);
             fputs(text, stdout);
             return 0;
         }
         if (IS("--note")) {
             if (!next) return fail("--note takes an exit status and seconds, or commit", NULL);
-            return do_note(next, i + 2 < argc ? argv[i + 2] : NULL);
+            return do_note(argc - i - 1, argv + i + 1);
         }
         if (IS("--adopt")) {
             if (!next || !parse_cat(next, &genome)) return fail("not a cat", next);
@@ -871,6 +929,12 @@ int main(int argc, char** argv) {
         if (IS("--color")) { tty = 1; continue; }
         if (IS("-a") || IS("--ascii")) { ascii = 1; continue; }
         if (IS("--quiet")) { quiet = 1; continue; }
+        if (IS("--still")) { still = 1; continue; }
+        if (IS("--show")) {
+            show = next ? ck_signal_parse(next) : -1;
+            if (show < 0) return fail("--show takes quiet, working, stuck, failing or waiting", next);
+            i++; continue;
+        }
         if (IS("--frame")) {
             char* end;
             errno = 0;
@@ -892,7 +956,7 @@ int main(int argc, char** argv) {
     ck_color_mode mode = ascii ? CK_COLOR_NONE : color_mode(tty);
     if (mode == CK_COLOR_NONE || !utf8_locale()) ascii = what != LINE;
     if (what == DUMP) return do_dump(have_cat ? genome : chance_genome(), pose, frame, mode, ascii);
-    if (what == LIVE && isatty(STDIN_FILENO) && isatty(STDOUT_FILENO)) return live(genome, have_cat, mode, ascii, quiet);
+    if (what == LIVE && isatty(STDIN_FILENO) && isatty(STDOUT_FILENO)) return live(genome, have_cat, show, mode, ascii, quiet, still);
     if (what == LIVE) return fail("this needs a terminal; try ckitty --once", NULL);
 
     ck_state s;
@@ -907,6 +971,8 @@ int main(int argc, char** argv) {
         case DAY:
             ck_day_words(&s.mind, s.name, now_hour(), text, sizeof(text));
             puts(text);
+            drop_dead(&s.shells);
+            if (ck_shell_words(&s.shells, now_s(), text, sizeof(text))) puts(text);
             return 0;
         case LINE:
             ck_line(&s, mode, wrap_open, wrap_close, text, sizeof(text));

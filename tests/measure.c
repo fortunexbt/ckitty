@@ -6,6 +6,7 @@
  *
  *   measure          table
  *   measure --json   the numbers the web page and README quote
+ *   measure --tune   the cat only, on the clips used while designing it
  *   measure --check  exit 1 if the cat drops below the line
  */
 #include "../src/ck.h"
@@ -102,6 +103,10 @@ static void glimpse(Display d, int signal, uint32_t seed, int light_theme) {
     }
 }
 
+/* Movements were chosen while looking at the tuning clips. The numbers that
+ * get quoted come from clips no design decision ever saw. */
+static uint32_t test_seed = 500000;
+
 static void collect(Display d, int light) {
     int n = 0, m = 0;
     for (int c = 0; c < CK_CLASSES; c++) {
@@ -111,7 +116,7 @@ static void collect(Display d, int light) {
             for (int v = 0; v < VIEWS; v++) (void)ck_eye_close(&eye[v], train[v][n]);
         }
         for (int i = 0; i < TEST; i++, m++) {
-            glimpse(d, c, (uint32_t)(500000 + m * 13), light);
+            glimpse(d, c, test_seed + (uint32_t)m * 13U, light);
             test_label[m] = (uint8_t)c;
             for (int v = 0; v < VIEWS; v++) (void)ck_eye_close(&eye[v], test[v][m]);
         }
@@ -150,11 +155,13 @@ static void row(const char* name, const float v[5], int json) {
 
 int main(int argc, char** argv) {
     int json = argc > 1 && strcmp(argv[1], "--json") == 0, check = argc > 1 && strcmp(argv[1], "--check") == 0;
+    int tune = argc > 1 && strcmp(argv[1], "--tune") == 0;
+    if (!tune) test_seed = 9000000;
     int conf[CK_CLASSES][CK_CLASSES], keep[CK_CLASSES][CK_CLASSES];
     float v[5], half = 0.0f, one = 0.0f;
     if (json) printf("{\n  \"pane\": [%d, %d],\n  \"weber\": %.2f,\n  \"clips\": %d,\n  \"angles\": [10, 20, 30, 45, 60],\n", COLS, ROWS, (double)WEBER, TEST * CK_CLASSES);
     else if (!check) printf("%-20s   10     20     30     45     60 degrees\n", "");
-    for (int d = CAT; d <= PANE; d++) {
+    for (int d = CAT; d <= (tune ? CAT : PANE); d++) {
         collect((Display)d, 0);
         for (int no_red = 0; no_red < 2; no_red++) {
             if (no_red) hide_red();
@@ -175,7 +182,7 @@ int main(int argc, char** argv) {
             row(name, v, json);
         }
     }
-    collect(CAT, 1);
+    if (!tune) collect(CAT, 1);
     float paper = score(AT_30, conf);
     if (json) printf("  \"cat_at_30_half_second\": %.3f,\n  \"cat_at_30_one_second\": %.3f,\n  \"cat_at_30_light_terminal\": %.3f,\n  \"signals\": [", (double)half, (double)one, (double)paper);
     else printf("\ncat at 30 degrees: %.0f%% from 0.5 s, %.0f%% from 1 s, %.0f%% on a light terminal\n\n%-9s", 100.0 * (double)half, 100.0 * (double)one, 100.0 * (double)paper, "");

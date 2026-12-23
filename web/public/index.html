@@ -1,147 +1,219 @@
 <!doctype html>
-<html lang="en" data-palette="amber">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ckitty, a cat that lives in your terminal</title>
-<meta name="description" content="ckitty draws a procedural cat in C, one character at a time. This page runs that same C program as WebAssembly, in a real terminal.">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="description" content="A cat that lives in your terminal and knows how your day is going. It moves in five ways, so you can tell whether your builds and agents are working, stuck, failing or waiting without looking at it.">
+<link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#16110d">
+<meta name="theme-color" content="#1b2149">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ckitty, a cat that lives in your terminal">
-<meta property="og:description" content="A procedural cat written in C11 and ncurses. The page runs the same renderer as WebAssembly.">
-<meta property="og:image" content="/og.png">
+<meta property="og:description" content="Read your terminal without looking at it. Five movements, tested on a simulated eye.">
+<meta property="og:image" content="https://ckitty.vercel.app/og.png">
 <meta property="og:url" content="https://ckitty.vercel.app/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="/og.png">
-<link rel="preload" href="/fonts/space-mono-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/lib/xterm.css">
-<link rel="stylesheet" href="/styles.css">
+<link rel="preload" href="/fonts/gasoek-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/ckitty.wasm" as="fetch" type="application/wasm" crossorigin>
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<a class="skip" href="#install">Skip to install instructions</a>
-
-<header class="bar">
-  <h1 class="wordmark">
-    <svg class="paw" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <ellipse cx="12" cy="15.2" rx="5.4" ry="4.4"/>
-      <circle cx="5.4" cy="10.4" r="2.3"/>
-      <circle cx="9.6" cy="6.6" r="2.3"/>
-      <circle cx="14.4" cy="6.6" r="2.3"/>
-      <circle cx="18.6" cy="10.4" r="2.3"/>
-    </svg>
-    ckitty
-  </h1>
-  <p class="deck">A cat drawn in C, one character at a time. This is the real program, running in your browser.</p>
-  <a class="bar-link" href="https://github.com/fortunexbt/ckitty">
-    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" class="mark">
-      <path d="M8 .2a8 8 0 0 0-2.5 15.6c.4.1.5-.2.5-.4v-1.5c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5 0-.5 0-.5.8.1 1.2.8 1.2.8.7 1.2 1.9.9 2.4.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.5 7.5 0 0 1 4 0c1.5-1 2.2-.8 2.2-.8.5 1.1.2 1.9.1 2.1.5.5.8 1.2.8 2.1 0 3.1-1.8 3.8-3.6 4 .3.3.5.8.5 1.6v2.2c0 .2.1.5.6.4A8 8 0 0 0 8 .2Z"/>
-    </svg>
-    GitHub
-  </a>
-</header>
+<a class="skip" href="#install">Skip to installing it</a>
 
 <main>
-  <section class="stage" aria-labelledby="stage-heading">
-    <h2 class="sr-only" id="stage-heading">The running program</h2>
-    <div class="machine" id="window">
-      <div class="titlebar">
-        <span class="title" id="command">ckitty</span>
-        <span class="grid" id="grid-size" aria-hidden="true"></span>
+<section class="hero lit" id="top">
+  <div class="say">
+    <h1>Read your terminal without looking at it.</h1>
+    <p class="lede">ckitty is a cat that lives in your terminal and knows how your day is going. Leave it open at the edge of your screen. It watches your shells and your coding agents, and has a different way of moving for each thing you need to know.</p>
+    <ul class="signals" aria-label="What the cat can tell you">
+      <li><button type="button" data-signal="0" aria-pressed="false">quiet</button></li>
+      <li><button type="button" data-signal="1" aria-pressed="false">working</button></li>
+      <li><button type="button" data-signal="2" aria-pressed="false">stuck</button></li>
+      <li><button type="button" data-signal="3" aria-pressed="false">failing</button></li>
+      <li><button type="button" data-signal="4" aria-pressed="true">waiting</button></li>
+    </ul>
+    <p class="meaning" id="meaning" aria-live="polite">Something finished, or an agent has a question, and you have not come back. The cat comes to the glass and pats it.</p>
+    <div class="do">
+      <button class="key" type="button" id="try">Try it without looking</button>
+      <a href="#install">Install it</a>
+    </div>
+    <div class="test" id="test">
+      <svg class="star" id="star" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h1v3h1v1h3v1H6v1H5v3H4V6H3V5H0V4h3V3h1z"/></svg>
+      <h2 id="test-title">Keep your eyes on the star.</h2>
+      <p class="ask" id="ask" aria-live="polite">The window will light up for two seconds. Do not look at it. Then say what the cat was doing.</p>
+      <div class="answers" id="answers" hidden>
+        <button class="key" type="button" data-answer="0">quiet</button>
+        <button class="key" type="button" data-answer="1">working</button>
+        <button class="key" type="button" data-answer="2">stuck</button>
+        <button class="key" type="button" data-answer="3">failing</button>
+        <button class="key" type="button" data-answer="4">waiting</button>
       </div>
-      <div class="screen" id="screen" role="img" aria-label="An animated ASCII cat drawn in a terminal, with a status line showing its pose and seed."></div>
-      <div class="overlay" id="overlay" hidden>
-        <p>The cat wandered off.</p>
-        <button type="button" class="call-back" id="restart">Call it back</button>
-      </div>
-      <noscript><p class="fallback">This demo runs the real C renderer in WebAssembly, so it needs JavaScript. The terminal version needs neither, and the install commands are below.</p></noscript>
+      <div class="do"><button class="key" type="button" id="go">Light the window</button><button class="key" type="button" id="stop">Stop</button></div>
+    </div>
+  </div>
+  <div class="window">
+    <div class="pane" id="home" role="img" aria-label="A lit window with a cat in it, drawn at the size of a terminal pane 40 columns wide and 16 rows high.">
+      <img class="still" src="/still.png" alt="" width="80" height="64">
+      <canvas width="80" height="64"></canvas>
+    </div>
+  </div>
+</section>
 
-      <div class="tray">
-        <div class="keys" role="group" aria-label="Keys the cat listens to">
-          <div class="cluster poses">
-            <button type="button" class="key" data-key="1" data-pose="sit" aria-keyshortcuts="1" aria-pressed="false"><kbd>1</kbd><span>sit</span></button>
-            <button type="button" class="key" data-key="2" data-pose="sleep" aria-keyshortcuts="2" aria-pressed="false"><kbd>2</kbd><span>sleep</span></button>
-            <button type="button" class="key" data-key="3" data-pose="play" aria-keyshortcuts="3" aria-pressed="false"><kbd>3</kbd><span>play</span></button>
-            <button type="button" class="key" data-key="4" data-pose="walk" aria-keyshortcuts="4" aria-pressed="false"><kbd>4</kbd><span>walk</span></button>
-          </div>
-          <button type="button" class="key key-space" data-key=" " aria-keyshortcuts="Space"><kbd>space</kbd><span>next pose</span></button>
-          <div class="cluster">
-            <button type="button" class="key" data-key="n" aria-keyshortcuts="n"><kbd>n</kbd><span>new cat</span></button>
-            <button type="button" class="key" data-key="t" aria-keyshortcuts="t"><kbd>t</kbd><span id="palette-name">amber</span></button>
-            <button type="button" class="key" data-key="p" aria-keyshortcuts="p" aria-pressed="false" id="pause-key"><kbd>p</kbd><span>pause</span></button>
-            <button type="button" class="key" data-key="?" aria-keyshortcuts="?"><kbd>?</kbd><span>help</span></button>
-          </div>
-        </div>
+<section id="edge">
+  <h2>What is left at the edge of your eye</h2>
+  <div class="two">
+    <div class="pane flush edge-view" id="edge-view">
+      <canvas width="80" height="64" role="img" aria-label="The same window, coarsened to what peripheral vision keeps, with a cross on each region showing how much moves sideways and how much moves up and down."></canvas>
+    </div>
+    <div>
+      <p class="lede">Away from where you look, fine detail goes first. Then everything inside a patch about half as wide as its distance from your gaze runs together, and only averages survive: how bright, how busy, which way things move.</p>
+      <p>The crosses are those averages, live from the cat. A wide cross means sideways motion, a tall one means up and down. That is why the cat runs, jumps and comes close, and why none of the five depends on its face or its colour.</p>
+      <label class="slide">Degrees away from where you look
+        <input type="range" id="degrees" min="5" max="60" value="30" step="1">
+        <output id="degrees-out">30 degrees</output>
+      </label>
+    </div>
+  </div>
+  <div class="two">
+    <div>
+      <h3>How well that works, in a simulation</h3>
+      <p>I built that eye in C and showed it two-second glimpses of cats it had never seen, in all coats and at all hours. It had to name the signal. Chance is 20%.</p>
+      <p id="verdict"></p>
+      <p>It is a model, not people. The percentages depend on how much noise I assume, so compare the rows with each other. Your own ten glimpses at the top of the page are better evidence for you.</p>
+    </div>
+    <div class="pane box">
+      <!-- numbers: docs/readability.json, written by make measure -->
+      <table id="numbers">
+        <caption>Signals named correctly by the simulated eye, by degrees off to the side</caption>
+        <thead><tr><th scope="col"></th><th scope="col">10°</th><th scope="col">20°</th><th scope="col">30°</th><th scope="col">45°</th><th scope="col">60°</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
 
-        <div class="recipe" id="recipe" hidden>
-          <p id="recipe-note">Same seed, same cat in your own terminal</p>
-          <div class="recipe-line">
-            <code id="recipe-command"></code>
-            <button type="button" class="copy" aria-describedby="recipe-note">
-              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="9" rx="1.5"/><path d="M10.5 3.5h-7a1.5 1.5 0 0 0-1.5 1.5v7"/></svg>
-              <span>Copy</span>
-            </button>
-          </div>
-        </div>
+<section id="knows">
+  <h2>It learns what stuck means for you</h2>
+  <div class="two">
+    <div class="pane box">
+      <label class="slide">Your builds usually take
+        <input type="range" id="usual" min="0" max="100" value="45">
+        <output id="usual-out">2 minutes 30 seconds</output>
+      </label>
+      <canvas class="hist" id="hist" width="136" height="44" role="img" aria-label="How long 400 made-up commands took, and the moment the cat calls a running one stuck."></canvas>
+      <p class="under" id="stuck-out" aria-live="polite"></p>
+    </div>
+    <div>
+      <p class="lede">A five-minute alarm is useless if your builds take fifteen. So the cat counts how long your commands take, and starts chasing its tail when a running one has outlasted nearly everything that got that far.</p>
+      <p>These 400 commands are made up: mostly quick ones, and one in seven a build of the length you choose.</p>
+    </div>
+  </div>
+  <div class="two">
+    <div>
+      <h3>Three facts per command</h3>
+      <p>That it started, its exit status, and how many seconds it took. The hook never reads the command, the directory or the output. Nothing leaves your machine: there is no network code in the program.</p>
+      <p>This is a whole state file. The last lines are the shells it knows, by process number, and the counts of how long commands took.</p>
+    </div>
+    <div class="pane box file"><pre id="file"></pre></div>
+  </div>
+</section>
+
+<section id="day">
+  <h2>When nothing is wrong, it is just a cat</h2>
+  <div class="two">
+    <div>
+      <p class="lede">It gets tired, hungry, bored and lonely, and does whatever it wants most. Most of that is sleep. In the tests, simulated cats sleep 16 hours a day in about 15 naps and are busiest around dawn and dusk, which is roughly what real ones do.</p>
+      <div class="toggles" role="group" aria-label="What happens in your day">
+        <button class="key" type="button" data-event="fail" aria-pressed="true">Five failures at 11</button>
+        <button class="key" type="button" data-event="build" aria-pressed="true">A long build at 15</button>
+        <button class="key" type="button" data-event="commit" aria-pressed="true">A commit at 17</button>
+        <button class="key" type="button" id="another-day">Another day</button>
       </div>
     </div>
-  </section>
-
-  <section class="prose" id="install">
-    <h2>Put it in your own terminal</h2>
-    <p>Builds from source with a C compiler and ncurses. macOS and Linux, no runtime, no account.</p>
-
-    <div class="snippet">
-      <pre><code>curl -fsSL https://raw.githubusercontent.com/fortunexbt/ckitty/main/install.sh \
-  | sh -s -- --prefix "$HOME/.local"</code></pre>
-      <button type="button" class="copy" data-copy="curl -fsSL https://raw.githubusercontent.com/fortunexbt/ckitty/main/install.sh | sh -s -- --prefix &quot;$HOME/.local&quot;">
-        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="9" rx="1.5"/><path d="M10.5 3.5h-7a1.5 1.5 0 0 0-1.5 1.5v7"/></svg>
-        <span>Copy</span>
-      </button>
+    <div class="pane box day">
+      <canvas id="day-canvas" width="144" height="58" role="img" aria-label="One simulated day of this cat, hour by hour."></canvas>
+      <div class="hours" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+      <ul class="legend" id="legend"></ul>
+      <p class="under" id="day-out" aria-live="polite">Drag along the day to see what the cat was doing.</p>
     </div>
+  </div>
+</section>
 
-    <p>Or build it where it stands.</p>
-
-    <div class="snippet">
-      <pre><code>git clone https://github.com/fortunexbt/ckitty.git
-cd ckitty &amp;&amp; make &amp;&amp; ./ckitty</code></pre>
-      <button type="button" class="copy" data-copy="git clone https://github.com/fortunexbt/ckitty.git &amp;&amp; cd ckitty &amp;&amp; make &amp;&amp; ./ckitty">
-        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="9" rx="1.5"/><path d="M10.5 3.5h-7a1.5 1.5 0 0 0-1.5 1.5v7"/></svg>
-        <span>Copy</span>
-      </button>
+<section id="coat">
+  <h2>Every cat is a genome</h2>
+  <div class="two">
+    <div class="pane flush portrait">
+      <canvas id="portrait" width="96" height="84" role="img" aria-label="Your cat. Drag to turn it round."></canvas>
+      <div class="tag"><h3 id="cat-name"></h3><p id="cat-coat"></p><p><code id="cat-code"></code></p></div>
     </div>
-  </section>
+    <div>
+      <p class="lede">The coat is worked out from eleven genes, the way a real one is. Orange sits on the X chromosome, so a tortoiseshell needs two different copies and is almost always female. Press an allele to change it.</p>
+      <ul class="genes" id="genes" style="margin-top:22px"></ul>
+      <form class="find" id="find">
+        <label>Seed or cat code<input id="seed" name="cat" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="13"></label>
+        <button class="key" type="submit">Call it</button>
+        <button class="key" type="button" id="share">Copy its link</button>
+      </form>
+      <p class="said" id="said" aria-live="polite" style="margin-top:12px"></p>
+    </div>
+  </div>
+</section>
 
-  <section class="prose">
-    <h2>How the page runs the real thing</h2>
-    <p>
-      <code>src/ckitty_core.c</code> composes every frame into a character grid and never
-      touches a terminal library. The native app and this page both call it, so the cat
-      you see here is the cat you install.
-    </p>
-    <p>
-      <code>src/web_curses.c</code> stands in for the dozen ncurses calls that
-      <code>src/ckitty.c</code> makes. It flushes the grid as ANSI into the terminal above
-      and hands <code>getch()</code> to the browser event loop. Nothing was ported to
-      JavaScript, and the native build still links real ncurses.
-    </p>
-    <p>
-      Frames are deterministic. <code>ckitty --dump --seed 123 sit --frame 0</code> prints
-      the same art every run, which is what the test suite and the README banner rely on.
-    </p>
-  </section>
+<section id="kittens">
+  <h2>Two links make a litter</h2>
+  <div class="two">
+    <div class="pane flush">
+      <div class="family">
+        <div><canvas id="queen" width="80" height="62" role="img" aria-label="The queen"></canvas>
+          <form class="find" data-parent="queen"><label>Queen<input id="queen-in" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="13"></label></form></div>
+        <div><canvas id="tom" width="80" height="62" role="img" aria-label="The tom"></canvas>
+          <form class="find" data-parent="tom"><label>Tom<input id="tom-in" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="13"></label></form></div>
+      </div>
+      <ul class="kittens" id="litter"></ul>
+    </div>
+    <div>
+      <p class="lede">Give it a queen and a tom, by seed or by code. Each kitten gets one copy of every gene from each parent. Send somebody the link and they get the same litter. Press a kitten and it takes over this page.</p>
+      <div class="toggles"><button class="key" type="button" id="next-litter">Next litter</button><button class="key" type="button" id="share-litter">Copy this litter's link</button></div>
+      <p class="said" id="litter-said" aria-live="polite" style="margin-top:14px"></p>
+      <h3 style="margin-top:20px">Out of 1,000 simulated kittens</h3>
+      <ul class="odds" id="odds"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <h2>Let it in</h2>
+  <div class="two">
+    <div class="pane box">
+      <h3>Build and install</h3>
+      <div class="code"><pre>curl -fsSL https://raw.githubusercontent.com/fortunexbt/ckitty/main/install.sh | sh -s -- --prefix "$HOME/.local"</pre><button class="key" type="button" data-copy>Copy</button></div>
+      <h3>Then add one line to your .zshrc</h3>
+      <div class="code"><pre>eval "$(ckitty --hook zsh)"</pre><button class="key" type="button" data-copy>Copy</button></div>
+      <p class="under">There are hooks for bash, fish and git too. <code>ckitty --hook claude</code> prints settings that report a Claude Code session, and <code>ckitty --note</code> takes the same facts from anything else.</p>
+      <p>Open a small pane at the edge of your screen and run <code>ckitty</code>. To get this page's cat, run <code id="adopt">ckitty --adopt 47</code></p>
+    </div>
+    <div>
+      <p class="lede">It is about 4,000 lines of C with no libraries. It needs a C compiler to build, and a terminal with 256 colours or more to look like this.</p>
+      <h3 style="margin-top:26px">What it gets wrong</h3>
+      <p>An editor or a pager is a long command too, because it never looks at what you ran. While one is open, that shell counts as working, and later as stuck.</p>
+      <p>Waiting is a guess for shells: something took over 30 seconds, finished, and nothing was typed after it. Agents say so themselves.</p>
+      <p>It keeps to eight shells at once and reports the most urgent.</p>
+    </div>
+  </div>
+</section>
 </main>
 
 <footer>
-  <a href="https://github.com/fortunexbt/ckitty">Source on GitHub</a>
-  <a href="https://github.com/fortunexbt/ckitty/blob/main/LICENSE">GPL-3.0</a>
-  <span>C11 and ncurses, with 65 KB of WebAssembly for this page</span>
+  <p><a href="https://github.com/fortunexbt/ckitty">Source and tests on GitHub</a>, MIT licence. This page runs the same C, as 60 KB of WebAssembly. It keeps nothing and sends nothing.</p>
+  <p>The eye model follows <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2923917/">work on crowding in peripheral vision</a>. The orange gene is <a href="https://pubmed.ncbi.nlm.nih.gov/40378840/">ARHGAP36, found in 2025</a>.</p>
 </footer>
 
-<script src="/lib/xterm.js"></script>
-<script src="/lib/addon-fit.js"></script>
-<script src="/ckitty.js"></script>
-<script src="/ckitty-page.js"></script>
+<canvas id="loose" width="160" height="128" aria-hidden="true" hidden></canvas>
+<canvas id="moth" width="7" height="5" aria-hidden="true" hidden></canvas>
+<button id="pet" type="button" tabindex="-1" aria-label="Pet the cat" hidden></button>
+
+<script type="module" src="/app.js"></script>
 </body>
 </html>

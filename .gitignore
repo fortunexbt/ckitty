@@ -1,48 +1,17 @@
-# Compiled binaries
-ckitty
-ckitty_test
-*.o
-*.out
-*.exe
-
-# Build artifacts
+# Built things
+/ckitty
 build/
-bin/
-dist/
+*.o
+*.dSYM/
 
-# IDE and editor files
+# Editors and systems
 .vscode/
 .idea/
 *.swp
-*.swo
 *~
 .DS_Store
-
-# Debug files
-*.dSYM/
-*.su
-*.idb
-*.pdb
-
-# Dependency directories
-deps/
-vendor/
-
-# Test coverage
-*.gcov
-*.gcda
-*.gcno
-coverage/
-
-# Temporary files
-*.tmp
-*.temp
 *.log
 
-# OS specific
-Thumbs.db
-desktop.ini
-
-# Web demo dependencies (vendored copies live in web/public/lib)
-web/node_modules/
+# Tools the page checks use
+node_modules/
 .vercel

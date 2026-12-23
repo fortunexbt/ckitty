@@ -36,8 +36,10 @@ void ck_shell_start(ck_shells* w, uint32_t id, int64_t now) {
     s->asked = 0;
 }
 
-void ck_shell_end(ck_shells* w, uint32_t id, int64_t now, int status, float seconds) {
-    ck_session* s = find(w, id, now);
+int ck_shell_end(ck_shells* w, uint32_t id, int64_t now, int status, float seconds) {
+    ck_session* s = NULL;
+    for (int i = 0; i < CK_SESSIONS; i++) if (id && w->session[i].id == id && w->session[i].start > 0) s = &w->session[i];
+    if (!s) return 0;
     if (!(seconds >= 0.0f)) seconds = 0.0f;
     if (seconds > 1e6f) seconds = 1e6f;
     s->start = 0;
@@ -48,11 +50,12 @@ void ck_shell_end(ck_shells* w, uint32_t id, int64_t now, int status, float seco
     if (status == 0) s->streak = 0;
     else if (!stopped && status != 127) s->streak++;
     /* A command you gave up on says nothing about how long it would take. */
-    if (stopped) return;
+    if (stopped) return 1;
     uint32_t total = 0;
     for (int i = 0; i < CK_BUCKETS; i++) total += w->took[i];
     if (total >= 4000) for (int i = 0; i < CK_BUCKETS; i++) w->took[i] /= 2;
     w->took[bucket((int64_t)seconds)]++;
+    return 1;
 }
 
 void ck_shell_ask(ck_shells* w, uint32_t id, int64_t now) {
@@ -127,9 +130,14 @@ const char* ck_signal_name(int signal) {
     return signal >= 0 && signal < CK_SIGNALS ? names[signal] : "";
 }
 
+int ck_signal_parse(const char* name) {
+    for (int i = 0; i < CK_SIGNALS; i++) if (strcmp(name, ck_signal_name(i)) == 0) return i;
+    return -1;
+}
+
 const char* ck_signal_move(int signal) {
     static const char* const names[CK_SIGNALS] = {
-        "keeps to itself", "trots from side to side", "chases its tail", "jumps up and down", "comes right up to the glass"};
+        "keeps to itself", "runs from side to side", "chases its tail, close up", "jumps on the spot", "comes to the glass and pats it"};
     return signal >= 0 && signal < CK_SIGNALS ? names[signal] : "";
 }
 

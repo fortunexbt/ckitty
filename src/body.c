@@ -540,10 +540,10 @@ static int report(ck_cat* c, const ck_world* w, float dt) {
     c->beat += dt;
     float t = c->beat;
     if (c->signal == CK_WORKING) {
-        /* Laps at a steady trot, end to end. */
+        /* Laps at a run, end to end. */
         if (c->motion == CK_ON_GROUND && c->dest_ledge < 0) {
             c->phase = !c->phase;
-            ck_cat_go(c, w, home, (c->x > mid) ? l->x0 : l->x1, 56.0f);
+            ck_cat_go(c, w, home, (c->x > mid) ? l->x0 : l->x1, 95.0f);
         }
         return 0;
     }
@@ -671,7 +671,7 @@ void ck_cat_step(ck_cat* c, const ck_world* w, float dt, float hour) {
     }
     if (!signal && c->mind.act != c->shown_act && c->motion == CK_ON_GROUND) act_begin(c, w);
     /* Walks up to the front only when it wants you. */
-    float want = c->signal == CK_WAITING && c->motion == CK_ON_GROUND && c->phase ? 1.0f : 0.0f;
+    float want = (c->signal == CK_WAITING || c->signal == CK_STUCK) && c->motion == CK_ON_GROUND && c->phase ? (c->signal == CK_STUCK ? 0.8f : 1.0f) : 0.0f;
     float nx = c->near - want, ne = expf(-5.0f * dt), nj = (c->near_speed + 5.0f * nx) * dt;
     c->near = want + (nx + nj) * ne;
     c->near_speed = (c->near_speed - 5.0f * nj) * ne;

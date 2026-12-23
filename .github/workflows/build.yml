@@ -17,33 +17,24 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-
     steps:
       - uses: actions/checkout@v6
-
-      - name: Install ncurses (Linux)
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libncurses-dev
-
-      - name: Install ncurses (macOS)
-        if: runner.os == 'macOS'
-        run: brew install ncurses
-
-      - name: Build and test
-        run: make check
-
-      - name: Verify headless rendering
+      - name: Shells for the hook tests
         run: |
-          ./ckitty --dump --seed 123 sit --frame 0 > /tmp/ckitty-frame.txt
-          test -s /tmp/ckitty-frame.txt
-          ./ckitty --version
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update && sudo apt-get install -y zsh fish
+          else brew install bash fish; fi
+      - name: Build and test
+        env:
+          CKITTY_TEST_SLOW: "3"
+        run: make check
+      - name: Signals stay readable
+        run: make readable
 
-  sanitizer:
-    name: Sanitizers (Ubuntu)
+  memory:
+    name: Sanitizers and fuzzing
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Install ncurses
-        run: sudo apt-get update && sudo apt-get install -y libncurses-dev
-      - name: Run sanitizer checks
-        run: make sanitize
+      - run: make sanitize CC=clang
+      - run: make fuzz CC=clang
+      - run: make fuzz-libfuzzer
