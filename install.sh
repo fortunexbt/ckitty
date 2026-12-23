@@ -58,7 +58,7 @@ if [ ! -f Makefile ] || [ ! -d src ]; then
         source_dir="$tmp_dir/ckitty"
     elif command -v curl >/dev/null 2>&1 && command -v tar >/dev/null 2>&1; then
         archive="$tmp_dir/ckitty.tar.gz"
-        curl -fsSL "$repo_url/archive/refs/heads/$repo_ref.tar.gz" -o "$archive"
+        curl -fsSL "${repo_url%.git}/archive/refs/heads/$repo_ref.tar.gz" -o "$archive"
         mkdir "$tmp_dir/source"
         tar -xzf "$archive" -C "$tmp_dir/source" --strip-components=1
         source_dir="$tmp_dir/source"
