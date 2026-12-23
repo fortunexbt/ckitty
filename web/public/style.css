@@ -23,6 +23,7 @@
 
 * { box-sizing: border-box; }
 html { background: var(--night); -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; }
+html { overflow-x: clip; }
 body { margin: 0; color: var(--moon); font: 400 19px/1.5 "Gabarito", system-ui, sans-serif; overflow-x: clip; }
 canvas, .still { image-rendering: pixelated; }
 a { color: var(--sign); text-underline-offset: 0.18em; text-decoration-thickness: 2px; }
@@ -191,7 +192,7 @@ footer p + p { margin-top: 0.5em; }
   .two { grid-template-columns: minmax(0, 1fr); margin-top: 36px; gap: 36px; }
   .hero { display: flex; flex-direction: column; align-items: stretch; padding-top: 22px; padding-bottom: 56px; min-height: 0; }
   .hero .say { display: contents; }
-  .hero h1 { order: 0; }
+  .hero h1 { order: 0; margin-bottom: 30px; }
   .hero .window { order: 1; align-self: center; }
   .hero .pane { margin: calc(8 * var(--px)) calc(5 * var(--px)) calc(12 * var(--px)); }
   .hero .signals { order: 2; margin-top: 0; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 0; }
