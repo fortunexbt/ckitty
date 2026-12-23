@@ -155,13 +155,13 @@ def test_signals_reach_the_pane():
     assert not state("shell")
 
 
-def shell_hook(argv, setup):
+def shell_hook(argv, setup, status="$?"):
     run("--adopt", "31")
     t = Term(argv)
     t.send(setup + "\n"); t.read(1.5 * SLOW)
     base = commands()
     t.send("false\n"); t.read(1.2 * SLOW)
-    t.send("(exit 3)\n"); t.read(1.2 * SLOW)
+    t.send("sh -c 'exit 3'\n"); t.read(1.2 * SLOW)
     row = state("shell")[0]
     assert row[0] == str(t.pid) and row[1] == "0" and row[4] == "2", f"{argv[0]}: {row}"
     t.send("sleep 3\n")
@@ -171,7 +171,7 @@ def shell_hook(argv, setup):
     assert 3 <= int(row[3]) < 3 + 5 * SLOW and row[4] == "0", f"{argv[0]}: {row}"
     t.send("\n\n"); t.read(0.6 * SLOW)                          # empty lines are not commands
     assert commands() == base + 3, f"{argv[0]}: {commands()} from {base}"
-    t.send("echo status=$?\n"); t.read(0.8 * SLOW)
+    t.send(f"echo status={status}\n"); t.read(0.8 * SLOW)
     assert b"status=0" in t.raw
     t.send("exit\n"); t.close()
 
@@ -184,7 +184,7 @@ def test_hooks():
     if bash and subprocess.run([bash, "-c", "(( BASH_VERSINFO[0] * 10 + BASH_VERSINFO[1] >= 44 ))"]).returncode == 0:
         shell_hook([bash, "--norc", "--noprofile", "-i"], 'eval "$(ckitty --hook bash)"'); ran.append("bash")
     if shutil.which("fish"):
-        shell_hook([shutil.which("fish"), "--no-config", "-i"], "ckitty --hook fish | source"); ran.append("fish")
+        shell_hook([shutil.which("fish"), "--no-config", "-i"], "ckitty --hook fish | source", "$status"); ran.append("fish")
     print("   ", "hooks driven in", ", ".join(ran))
     assert ran
 

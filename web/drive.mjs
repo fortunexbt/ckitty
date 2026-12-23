@@ -24,7 +24,12 @@ try {
   await page.waitForSelector('html.ready')
   await page.waitForTimeout(1500)
   await shot('1-first')
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'sideways scroll')
+  // Only the cat and its moth may cross the edge of the page.
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('body *')].filter(e => {
+    const r = e.getBoundingClientRect()
+    return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1) && !e.closest('#pet, #moth')
+  }).map(e => `${e.tagName} ${e.id || e.className} ${Math.round(e.getBoundingClientRect().right)} of ${innerWidth}`)), [], 'past the edge')
+  assert.equal(await page.evaluate(() => { scrollTo(200, 0); const x = scrollX; scrollTo(0, 0); return x }), 0, 'sideways scroll')
 
   // Each signal, by hand.
   for (const [i, name] of ['quiet', 'working', 'stuck', 'failing', 'waiting'].entries()) {
