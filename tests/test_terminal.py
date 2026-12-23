@@ -75,20 +75,21 @@ class Term:
         return at
 
     def close(self):
-        done = 0
-        for _ in range(int(100 * SLOW)):
+        done, end = 0, time.time() + 10 * SLOW
+        while not done and time.time() < end:
             done, status = os.waitpid(self.pid, os.WNOHANG)
-            if done:
-                break
-            select.select([self.fd], [], [], 0.05)[0] and self.drain()
+            if not done and select.select([self.fd], [], [], 0.05)[0] and not self.drain():
+                time.sleep(0.05)     # the screen is gone, the process nearly
         assert done, "did not leave"
         return os.waitstatus_to_exitcode(status)
 
     def drain(self):
         try:
-            self.raw += os.read(self.fd, 1 << 16)
+            data = os.read(self.fd, 1 << 16)
         except OSError:
-            pass
+            data = b""
+        self.raw += data
+        return data
 
 
 def run(*args, **env):
