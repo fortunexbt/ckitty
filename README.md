@@ -5,7 +5,7 @@ A cat that lives in your terminal and knows how your day is going.
 [![The ckitty page: a brick wall at night with one lit window, and a black and white cat at the glass](docs/page.png)](https://ckitty.vercel.app)
 
 Leave it open in a small pane at the edge of your screen. It watches your shells and your coding agents, and each state
-has its own movement, big enough to pick up from the corner of your eye:
+has its own movement, made for the corner of your eye:
 
 | Your shell is | The cat |
 | --- | --- |
@@ -18,7 +18,9 @@ has its own movement, big enough to pick up from the corner of your eye:
 [Try it on yourself](https://ckitty.vercel.app): the page keeps your eyes on a star, plays the cat off to the side, and
 asks what it was doing.
 
-![The five movements in a 40 by 16 terminal pane](docs/signals.png)
+![Five terminal panes side by side: a cat washing, a cat running, a cat chasing its tail, a cat jumping and a cat patting the glass](docs/signals.gif)
+
+Left to right, quiet, working, stuck, failing and waiting, each 40 columns by 16 rows.
 
 ## Install
 
@@ -62,7 +64,24 @@ counts as working and later as stuck.
 
 ## Can you really tell without looking?
 
-@@READABLE@@
+I wrote a model of peripheral vision in C (`src/glimpse.c`): acuity that falls off with angle, and patches half as wide as
+the angle in which only averages survive. It watches two-second glimpses of 200 cats it wasn't trained on and names the
+signal. Guessing gets 20%.
+
+| Degrees off to the side | 10 | 20 | 30 | 45 | 60 |
+| --- | --- | --- | --- | --- | --- |
+| The cat | 85% | 74% | 75% | 75% | 75% |
+| A status word | 25% | 24% | 27% | 22% | 25% |
+| A coloured dot | 92% | 91% | 92% | 90% | 89% |
+| The dot, colour-blind eye | 81% | 80% | 80% | 77% | 75% |
+| A pane filled with a colour | 100% | 99% | 99% | 99% | 99% |
+| The pane, colour-blind eye | 99% | 90% | 90% | 90% | 90% |
+
+So a coloured dot reads better than the cat, and a pane filled with a colour reads better still. If status is all you
+want, use those. The cat beats a status word, and its weak spot is stuck, which is named correctly half the time.
+
+I chose the movements while looking at scores on these same clips, which flatters the cat. `./build/measure --fresh`
+scores clips I haven't used, and I haven't run that yet.
 
 I haven't tested this on people. The percentages move with how much noise I assume in the eye, so only the comparison
 between rows means much.

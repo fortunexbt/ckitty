@@ -11,7 +11,7 @@ your shells.
 - Five signals with five movements: quiet, working, stuck, failing, waiting. `ckitty --show SIGNAL` plays one.
 - Hooks for zsh, bash, fish, git and Claude Code. They pass on a start, an exit status, a duration and a process number.
 - Stuck is learned from how long your own commands take.
-- A model of peripheral vision that tests whether the movements can be told apart, in `make measure` and in CI.
+- A model of peripheral vision that scores how well the movements can be told apart, in `make measure` and in CI.
 - `--day`, `--line`, `--once`, `--card`, `--litter`, `--adopt`, `--name`, `--still`. State in one small text file.
 - Cats have a 13 character code as well as a seed. The same seed draws a different cat than 1.x did.
 - ncurses is gone. It needs a C compiler and nothing else.

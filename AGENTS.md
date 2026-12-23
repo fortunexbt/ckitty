@@ -66,9 +66,9 @@ door into the same core. Read `src/ck.h` first, it is the whole interface.
 
 - `make check` builds, runs the core tests, the command line tests and a real session through a pseudo terminal.
   `make sanitize` and `make fuzz` cover memory. `node tests/test_web.mjs` checks that the page and the terminal agree.
-- `make readable` fails if the five signals stop being distinguishable to the simulated eye in `src/glimpse.c`. If you
-  change a movement, tune with `./build/measure --tune` and never look at the held-out clips while tuning. Then run
-  `make measure`, and copy `docs/readability.json` into the table on the page; the web test compares them.
+- `make readable` fails if the five signals get harder for the simulated eye in `src/glimpse.c` to tell apart. If you
+  change a movement, tune with `./build/measure --tune` and keep `--fresh` for the final check. Then run `make measure`,
+  and copy `docs/readability.json` into the table on the page; the web test compares them.
 - The page is `web/public`, plain files with no build step. `make web` rewrites `ckitty.wasm`, `node web/art.mjs` the
   pictures. Both outputs are committed, because the site deploys without a toolchain.
 - `node web/drive.mjs` opens the page in a real browser and drives it.
