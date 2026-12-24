@@ -3,6 +3,14 @@
 All notable changes to ckitty are documented here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 2.0.1
+
+2.0.0 was tagged but its release never built, so this is the first 2.x release.
+
+- The installer runs only the core and command line tests, which don't depend on timing or on which shells you have.
+- The test terminal answers when a shell asks what it is. fish 4.9 waits up to 10 seconds for that and takes no input
+  meanwhile, which failed the macOS build. The fish hook itself hasn't changed.
+
 ## 2.0.0
 
 Rewritten. The cat is now a posed figure with weight, its own drives and a coat worked out from genes, and it reports on

@@ -15,7 +15,7 @@ ENV |= {"CKITTY_STATE": STATE, "TERM": "xterm-256color", "COLORTERM": "truecolor
 
 class Term:
     def __init__(self, argv, rows=24, cols=80, env=None):
-        self.raw, self.grid, self.y, self.x, self.colors = b"", {}, 0, 0, set()
+        self.raw, self.grid, self.y, self.x, self.colors, self.asked = b"", {}, 0, 0, set(), b""
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
             os.execve(argv[0], argv, env or ENV)
@@ -40,7 +40,15 @@ class Term:
             if not data:
                 return
             self.raw += data
+            self.answer(data)
         self.draw()
+
+    def answer(self, data):
+        """Terminals say what they are when asked. fish takes no input until this one has, or 10 seconds pass."""
+        *asks, rest = re.split(rb"\x1b\[0?c", self.asked + data)
+        self.asked = rest[-3:]
+        for _ in asks:
+            os.write(self.fd, b"\x1b[?62;22c")
 
     def draw(self):
         cut = max(self.raw.rfind(b"\x1b[?2026l"), 0)
@@ -158,7 +166,7 @@ def test_signals_reach_the_pane():
 def shell_hook(argv, setup, status="$?"):
     run("--adopt", "31")
     t = Term(argv)
-    t.send(setup + "\n"); t.read(1.5 * SLOW)
+    t.send(setup + "; echo hook''ed\n"); t.until(lambda t: b"hooked" in t.raw)
     base = commands()
     t.send("false\n"); t.until(lambda t: commands() == base + 1)
     t.send("sh -c 'exit 3'\n"); t.until(lambda t: commands() == base + 2)

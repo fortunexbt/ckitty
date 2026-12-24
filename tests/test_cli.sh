@@ -13,7 +13,7 @@ say() { echo "test_cli: $1" >&2; exit 1; }
 has() { printf '%s\n' "$1" | grep -F -- "$2" >/dev/null || say "expected \"$2\" in: $1"; }
 refuses() { if "$ck" "$@" >/dev/null 2>&1; then say "accepted: $*"; fi; }
 
-[ "$("$ck" --version)" = 'ckitty 2.0.0' ] || say version
+[ "$("$ck" --version)" = 'ckitty 2.0.1' ] || say version
 has "$("$ck" --help)" 'ckitty --hook'
 
 # The same cat draws the same way every time, and old flags still work.
