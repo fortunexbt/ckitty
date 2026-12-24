@@ -2,6 +2,9 @@
 
 A cat that lives in your terminal and knows how your day is going.
 
+**Zero dependencies.** ckitty is plain C and the C library: no packages and no ncurses, and its page uses no framework.
+A C compiler and make build it. Emscripten rebuilds the page's copy, and Playwright and TypeScript only check the page.
+
 [![The ckitty page: a brick wall at night with one lit window, and a black and white cat at the glass](docs/page.png)](https://ckitty.vercel.app)
 
 Leave it open in a small pane at the edge of your screen. It watches your shells and your coding agents, and each state
