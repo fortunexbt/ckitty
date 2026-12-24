@@ -18,7 +18,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#define VERSION "2.0.0"
+#define VERSION "2.0.1"
 
 static ck_room room;
 static ck_pic pic;
