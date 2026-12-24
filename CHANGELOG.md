@@ -3,11 +3,20 @@
 All notable changes to ckitty are documented here. The project follows
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 2.0.0
 
-- Add a WebAssembly build: `src/web_curses.c` stands in for ncurses, flushes the cell grid as ANSI, and hands `getch()` to the browser event loop, so the same `src/ckitty.c` drives the terminal and the page.
-- Add `make web` and the static demo in `web/public`, published at [ckitty.vercel.app](https://ckitty.vercel.app).
-- Size the web terminal so the cat fills it, put its controls on a row of keycaps that light up from the program's own status line, re-tint the page with the active palette, and show the `ckitty --seed` command that draws the same cat natively. `?seed=` in the address picks the starting cat.
+Rewritten. The cat is now a posed figure with weight, its own drives and a coat worked out from genes, and it reports on
+your shells.
+
+- Five signals with five movements: quiet, working, stuck, failing, waiting. `ckitty --show SIGNAL` plays one.
+- Hooks for zsh, bash, fish, git and Claude Code. They pass on a start, an exit status, a duration and a process number.
+- Stuck is learned from how long your own commands take.
+- A model of peripheral vision that scores how well the movements can be told apart, in `make measure` and in CI.
+- `--day`, `--line`, `--once`, `--card`, `--litter`, `--adopt`, `--name`, `--still`. State in one small text file.
+- Cats have a 13 character code as well as a seed. The same seed draws a different cat than 1.x did.
+- ncurses is gone. It needs a C compiler and nothing else.
+- Removed: `--theme`, `--rainbow`, `--live`, `--message`, `--infinite`, `--screensaver` and their short forms.
+- New page, running the same C as WebAssembly. xterm.js is gone.
 
 ## 1.1.0 — 2026-09-08
 

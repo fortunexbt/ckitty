@@ -18,19 +18,11 @@ jobs:
         include:
           - os: ubuntu-latest
             label: linux-x86_64
-          - os: macos-14
+          - os: macos-15
             label: macos-arm64
 
     steps:
       - uses: actions/checkout@v6
-
-      - name: Install ncurses (Linux)
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libncurses-dev
-
-      - name: Install ncurses (macOS)
-        if: runner.os == 'macOS'
-        run: brew install ncurses
 
       - name: Build and verify
         run: make check

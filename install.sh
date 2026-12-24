@@ -8,8 +8,8 @@ usage() {
     cat <<EOF
 Usage: $0 [--prefix DIR] [--skip-tests]
 
-Build and install the canonical ckitty binary. The script never invokes sudo;
-use sudo explicitly when the selected prefix requires it.
+Builds ckitty and installs it to DIR/bin. It never calls sudo; do that yourself
+if DIR needs it. All it needs is a C compiler and make.
 EOF
 }
 
@@ -58,7 +58,7 @@ if [ ! -f Makefile ] || [ ! -d src ]; then
         source_dir="$tmp_dir/ckitty"
     elif command -v curl >/dev/null 2>&1 && command -v tar >/dev/null 2>&1; then
         archive="$tmp_dir/ckitty.tar.gz"
-        curl -fsSL "$repo_url/archive/refs/heads/$repo_ref.tar.gz" -o "$archive"
+        curl -fsSL "${repo_url%.git}/archive/refs/heads/$repo_ref.tar.gz" -o "$archive"
         mkdir "$tmp_dir/source"
         tar -xzf "$archive" -C "$tmp_dir/source" --strip-components=1
         source_dir="$tmp_dir/source"
@@ -75,7 +75,7 @@ if [ ! -f Makefile ] || [ ! -d src ]; then
     exit 0
 fi
 
-if [ "$run_tests" -eq 1 ]; then
+if [ "$run_tests" -eq 1 ] && command -v python3 >/dev/null 2>&1; then
     make check
 else
     make

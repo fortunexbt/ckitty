@@ -16,34 +16,58 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-
+        os: [ubuntu-latest, macos-15]
     steps:
       - uses: actions/checkout@v6
-
-      - name: Install ncurses (Linux)
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libncurses-dev
-
-      - name: Install ncurses (macOS)
-        if: runner.os == 'macOS'
-        run: brew install ncurses
-
-      - name: Build and test
-        run: make check
-
-      - name: Verify headless rendering
+      - name: Shells for the hook tests
         run: |
-          ./ckitty --dump --seed 123 sit --frame 0 > /tmp/ckitty-frame.txt
-          test -s /tmp/ckitty-frame.txt
-          ./ckitty --version
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update && sudo apt-get install -y zsh fish
+          else brew install bash fish; fi
+      - name: Build and test
+        env:
+          CKITTY_TEST_SLOW: "3"
+        run: make check
+      - name: Signals stay readable
+        run: make readable
 
-  sanitizer:
-    name: Sanitizers (Ubuntu)
+  memory:
+    name: Sanitizers and fuzzing
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Install ncurses
-        run: sudo apt-get update && sudo apt-get install -y libncurses-dev
-      - name: Run sanitizer checks
-        run: make sanitize
+      - run: make sanitize CC=clang
+      - run: make fuzz CC=clang
+      - run: make fuzz-libfuzzer
+
+  page:
+    name: Page
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: make
+      - run: node tests/test_web.mjs
+      - run: npx --yes -p typescript@5.9.3 tsc -p web
+
+  browsers:
+    name: Page in ${{ matrix.engine }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v6
+      - run: npm install --no-save playwright@1.66.1
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          python3 -m http.server 48713 --bind 127.0.0.1 --directory web/public 2>/dev/null &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -sf -o /dev/null http://127.0.0.1:48713/
+          node web/drive.mjs http://127.0.0.1:48713/ ${{ matrix.engine }} desktop shots; a=$?
+          node web/drive.mjs http://127.0.0.1:48713/ ${{ matrix.engine }} phone shots; b=$?
+          exit $((a + b))
+        shell: bash {0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: page-${{ matrix.engine }}
+          path: shots

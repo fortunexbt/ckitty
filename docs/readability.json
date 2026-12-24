@@ -1,0 +1,27 @@
+{
+  "pane_cells": [40, 16],
+  "weber": 0.25,
+  "glimpse_seconds": 2,
+  "clips": 200,
+  "noise_draws_per_clip": 5,
+  "clips_seen_while_designing": true,
+  "angles": [10, 20, 30, 45, 60],
+  "cat": [0.85, 0.74, 0.75, 0.75, 0.75],
+  "cat_no_red_green": [0.85, 0.74, 0.75, 0.75, 0.76],
+  "word": [0.25, 0.24, 0.27, 0.22, 0.25],
+  "dot": [0.92, 0.91, 0.92, 0.9, 0.89],
+  "dot_no_red_green": [0.81, 0.8, 0.8, 0.77, 0.75],
+  "pane": [1.0, 0.99, 0.99, 0.99, 0.99],
+  "pane_no_red_green": [0.99, 0.9, 0.9, 0.9, 0.9],
+  "cat_at_30_half_second": 0.7,
+  "cat_at_30_one_second": 0.72,
+  "cat_at_30_light_terminal": 0.75,
+  "signals": ["quiet", "working", "stuck", "failing", "waiting"],
+  "cat_confusion_at_30": [
+    [191, 0, 0, 0, 9],
+    [33, 139, 18, 2, 8],
+    [38, 39, 101, 6, 16],
+    [26, 10, 3, 157, 4],
+    [14, 8, 16, 5, 157]
+  ]
+}
