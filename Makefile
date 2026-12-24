@@ -10,7 +10,7 @@ CORE = $(filter-out src/main.c src/web.c,$(wildcard src/*.c))
 WEB = $(filter-out src/main.c src/state.c src/input.c,$(wildcard src/*.c))
 OBJ = $(patsubst src/%.c,build/%.o,$(CORE) src/main.c)
 
-.PHONY: all check test sanitize fuzz fuzz-libfuzzer measure readable web install uninstall clean
+.PHONY: all quick check test sanitize fuzz fuzz-libfuzzer measure readable web install uninstall clean
 
 all: ckitty
 
@@ -29,10 +29,13 @@ build/measure: tests/measure.c $(CORE) src/ck.h
 	@mkdir -p build
 	$(CC) $(CFLAGS) $(STRICT) -o $@ tests/measure.c $(CORE) -lm
 
-# What you want before trusting a build.
-check: ckitty build/test_core
+# What the installer runs: no clock, no other shells, so a busy machine passes too.
+quick: ckitty build/test_core
 	./build/test_core
 	sh tests/test_cli.sh ./ckitty
+
+# What you want before trusting a build. Also drives it in a pseudo terminal.
+check: quick
 	python3 tests/test_terminal.py ./ckitty
 
 test: check

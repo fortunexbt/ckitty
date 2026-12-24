@@ -27,6 +27,8 @@ jobs:
         env:
           CKITTY_TEST_SLOW: "3"
         run: make check
+      - name: Install the way the README says
+        run: ./install.sh --prefix "$RUNNER_TEMP/ckitty" && "$RUNNER_TEMP/ckitty/bin/ckitty" --version
       - name: Signals stay readable
         run: make readable
 
