@@ -112,4 +112,6 @@ make web         # the same C as WebAssembly, needs emscripten
 
 The core never allocates memory, opens a file or reads a clock. `src/ck.h` is the whole interface.
 
+If ckitty is useful to you, you can [support this project](https://fortunexbt.com/support).
+
 GPL-3.0. Fonts on the page are Gasoek One, Gabarito and Sometype Mono, all under the SIL Open Font License.
