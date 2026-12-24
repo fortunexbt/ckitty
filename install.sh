@@ -75,8 +75,8 @@ if [ ! -f Makefile ] || [ ! -d src ]; then
     exit 0
 fi
 
-if [ "$run_tests" -eq 1 ] && command -v python3 >/dev/null 2>&1; then
-    make check
+if [ "$run_tests" -eq 1 ]; then
+    make quick STRICT=-std=c11
 else
     make
 fi

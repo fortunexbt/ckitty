@@ -160,19 +160,19 @@ def shell_hook(argv, setup, status="$?"):
     t = Term(argv)
     t.send(setup + "\n"); t.read(1.5 * SLOW)
     base = commands()
-    t.send("false\n"); t.read(1.2 * SLOW)
-    t.send("sh -c 'exit 3'\n"); t.read(1.2 * SLOW)
+    t.send("false\n"); t.until(lambda t: commands() == base + 1)
+    t.send("sh -c 'exit 3'\n"); t.until(lambda t: commands() == base + 2)
     row = state("shell")[0]
     assert row[0] == str(t.pid) and row[1] == "0" and row[4] == "2", f"{argv[0]}: {row}"
+    sent = time.time()
     t.send("sleep 3\n")
     t.until(lambda t: int(state("shell")[0][1]) > 0)
     t.until(lambda t: state("shell")[0][1] == "0")
     row = state("shell")[0]
-    assert 3 <= int(row[3]) < 3 + 5 * SLOW and row[4] == "0", f"{argv[0]}: {row}"
+    assert 3 <= int(row[3]) <= time.time() - sent + 1 and row[4] == "0", f"{argv[0]}: {row}"
     t.send("\n\n"); t.read(0.6 * SLOW)                          # empty lines are not commands
     assert commands() == base + 3, f"{argv[0]}: {commands()} from {base}"
-    t.send(f"echo status={status}\n"); t.read(0.8 * SLOW)
-    assert b"status=0" in t.raw
+    t.send(f"echo status={status}\n"); t.until(lambda t: b"status=0" in t.raw)
     t.send("exit\n"); t.close()
 
 
