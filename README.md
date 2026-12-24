@@ -2,6 +2,9 @@
 
 A cat that lives in your terminal and knows how your day is going.
 
+**Zero dependencies.** ckitty is plain C and the C library: no packages and no ncurses, and its page uses no framework.
+A C compiler and make build it. Emscripten rebuilds the page's copy, and Playwright and TypeScript only check the page.
+
 [![The ckitty page: a brick wall at night with one lit window, and a black and white cat at the glass](docs/page.png)](https://ckitty.vercel.app)
 
 Leave it open in a small pane at the edge of your screen. It watches your shells and your coding agents, and each state
@@ -111,5 +114,7 @@ make web         # the same C as WebAssembly, needs emscripten
 ```
 
 The core never allocates memory, opens a file or reads a clock. `src/ck.h` is the whole interface.
+
+If ckitty is useful to you, you can [support this project](https://fortunexbt.com/support).
 
 GPL-3.0. Fonts on the page are Gasoek One, Gabarito and Sometype Mono, all under the SIL Open Font License.

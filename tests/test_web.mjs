@@ -2,7 +2,7 @@
 // Needs node and a built ./ckitty. Run: node tests/test_web.mjs
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { test } from 'node:test'
 
 const root = new URL('../', import.meta.url)
@@ -54,4 +54,17 @@ test('the page quotes the measured numbers', () => {
     const cells = html.match(new RegExp(`<tr[^>]*data-row="${row}"[^>]*>(.*?)</tr>`, 's'))?.[1].match(/<td>(\d+)%/g)?.map(t => Number(t.match(/\d+/)[0]))
     assert.deepEqual(cells, numbers[row].map(v => Math.round(v * 100)), row)
   }
+})
+
+test('zero dependencies: only the C library, and a page that imports only its own files', () => {
+  const libc = 'errno fcntl math poll signal stddef stdint stdio stdlib string sys/file sys/ioctl sys/stat termios time unistd'.split(' ')
+  for (const file of readdirSync(new URL('src/', root))) for (const [, open, name] of read(`src/${file}`).matchAll(/^\s*#\s*include\s*(["<]?)([^">\s]*)/gm)) {
+    assert.ok(open === '"' ? name === 'ck.h' : open === '<' && libc.includes(name.replace(/\.h$/, '')), `src/${file} includes ${name}`)
+  }
+  for (const [, lib] of read('Makefile').matchAll(/\s-l(\w+)/g)) assert.equal(lib, 'm', `the Makefile links ${lib}`)
+  for (const file of readdirSync(new URL('web/public/', root)).filter(f => f.endsWith('.js'))) {
+    for (const [, name] of read(`web/public/${file}`).matchAll(/\b(?:from|import)\s*\(?\s*['"]([^'"]+)/g)) assert.match(name, /^\.\//, `${file} imports ${name}`)
+  }
+  assert.doesNotMatch(read('web/public/index.html'), /<script[^>]+src="(?!\/)|<script[^>]+src="\/\//, 'a script from another site')
+  assert.ok(!existsSync(new URL('package.json', root)), 'package.json')
 })
