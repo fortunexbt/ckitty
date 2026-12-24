@@ -196,7 +196,7 @@ footer p + p { margin-top: 0.5em; }
   .hero .pane { margin: calc(8 * var(--px)) calc(5 * var(--px)) calc(12 * var(--px)); }
   .hero .signals { order: 2; margin-top: 0; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 0; }
   .signals button { font-size: 17px; min-width: 46px; }
-  .hero .meaning { order: 3; margin-top: 10px; min-height: 0; }
+  .hero .meaning { order: 3; margin-top: 10px; min-height: 6em; }
   .hero h1 + .lede { order: 5; margin-top: 22px; }
   .hero .do { order: 4; }
   .testing.hero { min-height: 100svh; justify-content: space-between; }
